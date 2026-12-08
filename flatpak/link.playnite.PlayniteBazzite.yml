@@ -1,0 +1,48 @@
+app-id: link.playnite.PlayniteBazzite
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: playnite-bazzite
+
+finish-args:
+  # Display, Audio & Hardware Acceleration (Wayland / X11 / Vulkan / Gamescope)
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  - --socket=pulseaudio
+  - --share=network
+  # Controller & Input Devices (Steam Input / Evdev / Hidraw)
+  - --device=all
+  # Bazzite, SteamOS & Linux Game Library & Runner Filesystem Access
+  - --filesystem=xdg-data/Steam:ro
+  - --filesystem=~/.steam/steam:ro
+  - --filesystem=~/.var/app/com.valvesoftware.Steam:ro
+  - --filesystem=~/.config/itch:ro
+  - --filesystem=~/Games:rw
+  - --filesystem=~/Emulation:rw
+  - --filesystem=~/Applications:ro
+  - --filesystem=~/.local/share/lutris:ro
+  - --filesystem=~/.config/heroic:ro
+  - --filesystem=~/.var/app/com.heroicgameslauncher.hgl:ro
+  - --filesystem=~/.local/share/flatpak/exports/share/applications:ro
+  - --filesystem=/var/lib/flatpak/exports/share/applications:ro
+  - --filesystem=~/.local/share/playnite-gemizite:create
+  # Host Command Execution Bridge (allows launching umu-run, gamescope, mangohud, gamemoderun, waydroid)
+  - --talk-name=org.freedesktop.Flatpak
+  - --talk-name=org.freedesktop.portal.Desktop
+
+modules:
+  - name: playnite-bazzite
+    buildsystem: simple
+    build-commands:
+      - install -dm755 /app/share/playnite-bazzite
+      - cp -r dist/* /app/share/playnite-bazzite/
+      - install -Dm755 packaging/playnite-host-server.py /app/share/playnite-bazzite/playnite-host-server.py
+      - install -Dm755 flatpak/playnite-bazzite-launcher.sh /app/bin/playnite-bazzite
+      - install -Dm644 flatpak/link.playnite.PlayniteBazzite.desktop /app/share/applications/link.playnite.PlayniteBazzite.desktop
+      - install -Dm644 flatpak/link.playnite.PlayniteBazzite.metainfo.xml /app/share/metainfo/link.playnite.PlayniteBazzite.metainfo.xml
+      - install -Dm644 public/assets/applogo.png /app/share/icons/hicolor/256x256/apps/link.playnite.PlayniteBazzite.png
+    sources:
+      - type: dir
+        path: ..

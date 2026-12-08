@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ====================================================================================================
+  PlayniteGemiZite Android Edition — Play Store Late-2026 Baseline Compliant Manifest
+  ====================================================================================================
+  - Target API 36 (Android 16) / Min API 29 (Android 10)
+  - Large Screen & Foldable Adaptive Ready: `resizeableActivity="true"`, zero orientation lock,
+    full `configChanges` handling so rotating, folding/unfolding, or toggling Dark Mode never drops state.
+  - Android 15/16 Predictive Back Gesture: `enableOnBackInvokedCallback="true"`.
+  - Play-Store-Compliant Package Visibility: Uses targeted `<queries>` for launcher apps & known
+    emulators instead of broad `QUERY_ALL_PACKAGES`.
+  - Native Android Share Sheet Receiver: Handles `ACTION_SEND` for Nintendo eShop receipt emails,
+    `.eml`, `.txt`, `.html`, `.json`, and `.csv` shares directly from Gmail/Outlook/K-9 Mail.
+  ====================================================================================================
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Optional hardware features so camera-less tablets & non-gamepad phones remain fully compatible -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- Play-Store-compliant package discovery for installed Android games & emulators -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <package android:name="com.retroarch" />
+        <package android:name="com.retroarch.aarch64" />
+        <package android:name="org.dolphinemu.dolphinemu" />
+        <package android:name="io.github.lime3ds.android" />
+        <package android:name="org.citra.citra_emu" />
+        <package android:name="me.magnum.melonds" />
+        <package android:name="com.dsemu.drastic" />
+        <package android:name="org.ppsspp.ppsspp" />
+        <package android:name="xyz.aethersx2.android" />
+        <package android:name="com.github.stenzek.duckstation" />
+        <package android:name="org.yuzu.yuzu_emu" />
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:resizeableActivity="true"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:windowSoftInputMode="adjustResize">
+
+            <!-- Standard Launcher Entry -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Android Share Sheet Receiver for Nintendo Receipt Emails & Backup Files -->
+            <intent-filter android:label="Import into PlayniteGemiZite">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="message/rfc822" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="text/csv" />
+            </intent-filter>
+        </activity>
+
+        <!-- Scoped-Storage-Compliant FileProvider for High-Res Camera OCR Captures -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>

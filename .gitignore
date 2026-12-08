@@ -284,3 +284,24 @@ source/Playnite.FullscreenApp/Themes/Fullscreen/Default/audio/*
 source/Playnite.Deps/include/*
 source/Playnite.Deps/include_native_x86/*
 launchSettings.json
+
+# Secrets & local environment config (NEVER commit API keys or credentials)
+firebase-applet-config.json
+.env
+.env.local
+.env.*.local
+public/assets/aistudio/
+
+# Web, Linux packaging & Android Capacitor build outputs
+dist/
+*.apk
+*.aab
+*.deb
+*.rpm
+*.AppImage
+*.flatpak
+*.pkg.tar.zst
+android/.gradle/
+android/app/build/
+android/app/src/main/assets/public/
+android/local.properties

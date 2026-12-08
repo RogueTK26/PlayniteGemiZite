@@ -1,0 +1,24 @@
+// Top-level Gradle build script for PlayniteGemiZite Android Edition (Capacitor 9.1 + AGP 9.4.1)
+// AGP 9.x includes built-in Kotlin support and enforces 16 KB Memory Page Size ELF alignment.
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.4.1'
+    }
+}
+
+apply from: "variables.gradle"
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}

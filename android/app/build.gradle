@@ -1,0 +1,100 @@
+apply plugin: 'com.android.application'
+
+/**
+ * ====================================================================================================
+ * PlayniteGemiZite Android App Module (Single Adaptive Universal APK — Phones, Tablets & Handhelds)
+ * ====================================================================================================
+ * Play Store Late-2026 Baseline Standards Enforced:
+ *  - compileSdk 37 / targetSdk 36 (Android 16) / minSdk 29 (Android 10)
+ *  - AGP 9.4.1 built-in Kotlin + Java 21 (aligned with Capacitor 9.1 `:capacitor-android`)
+ *  - 16 KB Memory Page Size Alignment (`packaging.jniLibs.useLegacyPackaging = false`)
+ *  - On-Device Offline Google ML Kit Text Recognition v2 (zero API keys, zero cloud uploads)
+ *  - Native OkHttp3 client for CORS-free Nextcloud WebDAV & Linux Desktop LAN sync
+ * ====================================================================================================
+ */
+android {
+    namespace = "link.playnite.gemizite"
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        applicationId "link.playnite.gemizite"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 10910
+        versionName "10.91.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        vectorDrawables.useSupportLibrary = true
+        aaptOptions {
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    // Mandatory for Android 15/16+ 16 KB memory page size compatibility (Play Store Feb 2027 mandate)
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+        resources {
+            excludes += ['/META-INF/{AL2.0,LGPL2.1}']
+        }
+    }
+
+    signingConfigs {
+        release {
+            if (System.getenv("ANDROID_KEYSTORE_PATH")) {
+                storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (System.getenv("ANDROID_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.release
+            } else {
+                // Allows clean sideload-ready APK builds in GitHub Actions even before custom signing secrets are added
+                signingConfig signingConfigs.debug
+            }
+        }
+        debug {
+            applicationIdSuffix ".debug"
+            debuggable true
+        }
+    }
+}
+
+repositories {
+    flatDir {
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation project(':capacitor-android')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.core:core-ktx:$androidxCoreVersion"
+    implementation "androidx.activity:activity-ktx:$androidxActivityVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
+
+    // 100% On-Device Offline OCR (Google ML Kit Text Recognition v2 — Latin script bundled model)
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+
+    // Native HTTP client for CORS-free Nextcloud WebDAV (MKCOL/PROPFIND/PUT/GET) & Linux Desktop LAN Sync
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+}
+
+apply from: 'capacitor.build.gradle'
