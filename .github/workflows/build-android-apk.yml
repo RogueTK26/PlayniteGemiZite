@@ -1,4 +1,4 @@
-name: Build & Publish Adaptive Android APK (Phones, Tablets & Handhelds — API 36 / 16KB)
+name: Build & Publish Separate Adaptive Android APK & Play Store AAB (Phones, Tablets & Handhelds — API 36 / 16KB)
 
 on:
   push:
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-android-apk:
-    name: Build Single Adaptive Android APK (compileSdk 37 / targetSdk 36 / minSdk 29 / 16KB)
+    name: Build Separate Adaptive Android APK & AAB (compileSdk 37 / targetSdk 36 / minSdk 29 / 16KB)
     runs-on: ubuntu-latest
 
     steps:
@@ -65,10 +65,10 @@ jobs:
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-keystore.jks"
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release-keystore.jks" >> "$GITHUB_ENV"
           else
-            echo "No custom release keystore configured; APK will use debug signing for sideloading."
+            echo "No custom release keystore configured; APK & AAB will use debug signing for sideloading."
           fi
 
-      - name: Assemble Single Adaptive Universal APK (Phones, Tablets & Handhelds)
+      - name: Assemble Adaptive Universal APK (.apk) & Google Play Store App Bundle (.aab)
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -76,29 +76,38 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk ../PlayniteGemiZite-10.91.0-Android-universal.apk
-          ls -lh ../PlayniteGemiZite-10.91.0-Android-universal.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../PlayniteGemiZite-10.91.0-Android-PlayStore.aab
+          ls -lh ../PlayniteGemiZite-10.91.0-Android-universal.apk ../PlayniteGemiZite-10.91.0-Android-PlayStore.aab
 
       - name: Verify Play Store Late-2026 Baseline (targetSdk 36, minSdk 29, 16KB Alignment)
         run: |
           AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)"
           "$AAPT2" dump badging PlayniteGemiZite-10.91.0-Android-universal.apk | grep -E "package:|sdkVersion:|targetSdkVersion:|supports-screens:"
 
-      - name: Upload Adaptive Android APK as Separate Workflow Artifact (.apk)
+      - name: Upload Separate Artifact 1 — Adaptive Universal Android APK (.apk)
         uses: actions/upload-artifact@v7
         with:
           name: PlayniteGemiZite-10.91.0-Android-Universal-apk
           path: PlayniteGemiZite-10.91.0-Android-universal.apk
           if-no-files-found: error
 
-      - name: Attach Adaptive Android APK to GitHub Releases
+      - name: Upload Separate Artifact 2 — Google Play Store Android App Bundle (.aab)
+        uses: actions/upload-artifact@v7
+        with:
+          name: PlayniteGemiZite-10.91.0-Android-PlayStore-aab
+          path: PlayniteGemiZite-10.91.0-Android-PlayStore.aab
+          if-no-files-found: error
+
+      - name: Attach Separate Android APK & AAB to GitHub Releases
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'latest-flatpak' }}
           target_commitish: ${{ github.sha }}
           files: |
             PlayniteGemiZite-10.91.0-Android-universal.apk
+            PlayniteGemiZite-10.91.0-Android-PlayStore.aab
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -39,6 +39,9 @@ modules:
       - install -dm755 /app/share/playnite-bazzite
       - cp -r dist/* /app/share/playnite-bazzite/
       - install -Dm755 packaging/playnite-host-server.py /app/share/playnite-bazzite/playnite-host-server.py
+      - ln -sfn playnite-bazzite /app/share/playnite-gemizite
+      - test -f /app/share/playnite-bazzite/index.html
+      - test -f /app/share/playnite-gemizite/index.html
       - install -Dm755 flatpak/playnite-bazzite-launcher.sh /app/bin/playnite-bazzite
       - ln -sf playnite-bazzite /app/bin/playnite-gemizite
       - install -Dm644 flatpak/link.playnite.PlayniteBazzite.desktop /app/share/applications/link.playnite.PlayniteBazzite.desktop

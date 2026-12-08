@@ -189,7 +189,7 @@ ${content}` : content);
             className: `flex items-center gap-2 border-t border-l border-r px-4 py-2.5 text-xs font-semibold transition-colors ${activeTab === "method1-email" ? "border-[#55CDFF] bg-[#171e26] text-[#55CDFF]" : "border-transparent bg-[#0D1225]/60 text-[#a3a3a3] hover:text-white"}`,
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Mail, { className: "h-4 w-4" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Method 1: Targeted Email Receipt & Club Nintendo Parser (.eml / .mbox / Paste)" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Email Receipts (.eml / .mbox / Paste)" })
             ]
           }
         ),
@@ -200,7 +200,7 @@ ${content}` : content);
             className: `flex items-center gap-2 border-t border-l border-r px-4 py-2.5 text-xs font-semibold transition-colors ${activeTab === "method2-web" ? "border-[#55CDFF] bg-[#171e26] text-[#55CDFF]" : "border-transparent bg-[#0D1225]/60 text-[#a3a3a3] hover:text-white"}`,
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-4 w-4" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Method 2: Nintendo eShop & Nintendo Store Browser History / JSON / CSV" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Purchase History (JSON / CSV)" })
             ]
           }
         ),
@@ -211,7 +211,7 @@ ${content}` : content);
             className: `flex items-center gap-2 border-t border-l border-r px-4 py-2.5 text-xs font-semibold transition-colors ${activeTab === "method3-console" ? "border-[#55CDFF] bg-[#171e26] text-[#55CDFF]" : "border-transparent bg-[#0D1225]/60 text-[#a3a3a3] hover:text-white"}`,
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(HardDrive, { className: "h-4 w-4" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Method 3: Wii Shop Channel, DSi Shop, 3DS/N3DS/Wii U/Switch Hardware & EmuDeck Scanner" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Console & ROM List" })
             ]
           }
         )
@@ -314,25 +314,7 @@ ${content}` : content);
           )) })
         ] }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "lg:col-span-6 space-y-3", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border border-[#2C3A67] bg-[#0D1225] p-3.5 space-y-3", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-sm font-bold text-[#78ffa0]", children: "Step 2: Upload Saved Receipt Files (.eml / .mbox / .html / .txt) or Paste Below" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "button",
-              {
-                onClick: () => {
-                  setEmailInputText(SAMPLE_NINTENDO_EMAIL_BATCH);
-                  mergeParsedPurchases(
-                    parseNintendoEmailReceipts(SAMPLE_NINTENDO_EMAIL_BATCH)
-                  );
-                },
-                className: "flex items-center gap-1 border border-[#fffca1]/70 bg-[#151e3d] px-2.5 py-1 text-[11px] font-semibold text-[#fffca1] hover:bg-[#2C3A67]",
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-3 w-3" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Load Sample All-7-Platforms & All-4-Shops Batch" })
-                ]
-              }
-            )
-          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap items-center justify-between gap-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-sm font-bold text-[#78ffa0]", children: "Step 2: Upload Saved Receipt Files (.eml / .mbox / .html / .txt) or Paste Below" }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[#a3a3a3] leading-relaxed", children: [
             "Once your email search surfaces your receipts from the ",
             /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { children: "Nintendo eShop" }),
@@ -472,53 +454,7 @@ Total: $69.99`,
           ] })
         ] }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "lg:col-span-6 space-y-3", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border border-[#2C3A67] bg-[#0D1225] p-3.5 space-y-3", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-sm font-bold text-[#78ffa0]", children: "Upload .JSON / .CSV or Paste Nintendo eShop / Nintendo Store History" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "button",
-              {
-                onClick: () => {
-                  const sampleJson = JSON.stringify(
-                    [
-                      {
-                        title: "Super Mario Bros. Wonder",
-                        platform: "Nintendo Switch",
-                        shop: "Nintendo eShop",
-                        date: "2023-10-20",
-                        transactionId: "ESHOP-NSW-9012",
-                        price: "$59.99"
-                      },
-                      {
-                        title: "The Legend of Zelda: Echoes of Wisdom",
-                        platform: "Nintendo Switch",
-                        shop: "Nintendo Store",
-                        date: "2024-09-26",
-                        transactionId: "STORE-MNS-3310",
-                        price: "$59.99"
-                      },
-                      {
-                        title: "Fire Emblem Warriors (New 3DS Exclusive)",
-                        platform: "New Nintendo 3DS / N2DS",
-                        shop: "Nintendo eShop",
-                        date: "2017-10-20",
-                        transactionId: "ESHOP-N3DS-4412",
-                        price: "$39.99"
-                      }
-                    ],
-                    null,
-                    2
-                  );
-                  setWebInputText(sampleJson);
-                  mergeParsedPurchases(parseNintendoWebHistoryOrJsonCsv(sampleJson));
-                },
-                className: "flex items-center gap-1 border border-[#fffca1]/70 bg-[#151e3d] px-2.5 py-1 text-[11px] font-semibold text-[#fffca1] hover:bg-[#2C3A67]",
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-3 w-3" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Load Sample eShop & Nintendo Store JSON" })
-                ]
-              }
-            )
-          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap items-center justify-between gap-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-sm font-bold text-[#78ffa0]", children: "Upload .JSON / .CSV or Paste Nintendo eShop / Nintendo Store History" }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#55CDFF] bg-[#151e3d]/70 px-4 py-3 text-xs font-semibold text-[#55CDFF] hover:bg-[#2C3A67]/50", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Upload, { className: "h-4 w-4" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Upload Nintendo Purchase History (.json or .csv)" }),
@@ -627,28 +563,7 @@ Total: $69.99`,
           ] })
         ] }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "lg:col-span-6 space-y-3", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border border-[#2C3A67] bg-[#0D1225] p-3.5 space-y-3", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-sm font-bold text-[#78ffa0]", children: "Batch Enter Console Download Lists, 64-Bit Title IDs, or EmuDeck Paths" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "button",
-              {
-                onClick: () => {
-                  setHardwareInputText(SAMPLE_NINTENDO_HARDWARE_MANIFEST);
-                  mergeParsedPurchases(
-                    parseNintendoHardwareOrSdManifest(
-                      SAMPLE_NINTENDO_HARDWARE_MANIFEST,
-                      defaultConsoleGen
-                    )
-                  );
-                },
-                className: "flex items-center gap-1 border border-[#fffca1]/70 bg-[#151e3d] px-2.5 py-1 text-[11px] font-semibold text-[#fffca1] hover:bg-[#2C3A67]",
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-3 w-3" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Load Sample Wii/DSi/3DS/N3DS/WiiU/Switch List" })
-                ]
-              }
-            )
-          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap items-center justify-between gap-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-sm font-bold text-[#78ffa0]", children: "Batch Enter Console Download Lists, 64-Bit Title IDs, or EmuDeck Paths" }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "text-xs text-[#a3a3a3]", children: "Default Console Platform (for plain title lines):" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -711,11 +626,7 @@ Total: $69.99`,
             }
           )
         ] }),
-        parsedPurchases.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border border-dashed border-[#2C3A67] bg-[#151e3d]/40 py-6 text-center text-[#a3a3a3]", children: [
-          "No Nintendo titles staged yet. Use Method 1, Method 2, or Method 3 above (or click ",
-          /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { children: '"Load Sample..."' }),
-          " to test the parser across all 7 platforms and 4 shops)."
-        ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-h-56 overflow-y-auto border border-[#2C3A67]", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("table", { className: "w-full text-left border-collapse text-xs", children: [
+        parsedPurchases.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border border-dashed border-[#2C3A67] bg-[#151e3d]/40 py-6 text-center text-[#a3a3a3]", children: "No Nintendo titles staged yet. Upload or paste your receipts, purchase history, or console/ROM list above." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-h-56 overflow-y-auto border border-[#2C3A67]", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("table", { className: "w-full text-left border-collapse text-xs", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("thead", { className: "bg-[#151e3d] text-[#55CDFF] border-b border-[#2C3A67] sticky top-0", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "py-2 px-3", children: "Game Title" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "py-2 px-3", children: "Nintendo Console Platform" }),

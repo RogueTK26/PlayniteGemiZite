@@ -1,0 +1,32 @@
+{
+  "name": "PlayniteGemiZite — Multi-Platform & Cross-Play Game Library Manager",
+  "short_name": "PlayniteGemiZite",
+  "description": "Open-source video game library manager & launcher for Linux, Bazzite, SteamOS, ChromeOS, macOS, Windows, iOS/iPadOS & Android with Cross-Play Storefront Intelligence, Nintendo import, Camera OCR, and cross-device sync.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0D1225",
+  "theme_color": "#0D1225",
+  "categories": ["games", "entertainment", "utilities"],
+  "icons": [
+    {
+      "src": "/assets/applogo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/applogo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/applogo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

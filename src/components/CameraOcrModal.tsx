@@ -381,33 +381,6 @@ function CameraOcrModal({
                       className: "hidden"
                     }
                   )
-                ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2 pt-1 text-xs", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "opacity-70", children: "Quick OCR Test:" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    "button",
-                    {
-                      onClick: () => handleLoadSample("consoleScreenSwitchEshop", "console-screen"),
-                      className: "px-2.5 py-1.5 rounded-lg border border-current/15 hover:bg-white/10 font-medium",
-                      children: "Switch eShop Screen"
-                    }
-                  ),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    "button",
-                    {
-                      onClick: () => handleLoadSample("consoleScreen3dsWiiLegacy", "console-screen"),
-                      className: "px-2.5 py-1.5 rounded-lg border border-current/15 hover:bg-white/10 font-medium",
-                      children: "N3DS / Wii / DSi Screen"
-                    }
-                  ),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    "button",
-                    {
-                      onClick: () => handleLoadSample("physicalShelfSpines", "box-spine"),
-                      className: "px-2.5 py-1.5 rounded-lg border border-current/15 hover:bg-white/10 font-medium",
-                      children: "Physical Shelf Spines"
-                    }
-                  )
                 ] })
               ]
             }

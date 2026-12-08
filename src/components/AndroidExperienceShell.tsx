@@ -1,23 +1,22 @@
 import * as reactExports from 'react';
 import * as jsxRuntimeExports from 'react/jsx-runtime';
-import { Camera, ChartColumn, Check, ChevronLeft, ChevronRight, Clock, Cloud, Gamepad2, HardDrive, Info, Layers, Library, Mail, Monitor, Moon, Palette, PenLine, Play, Puzzle, RefreshCw, ScanLine, Search, ShieldCheck, SlidersHorizontal, Smartphone, Star, Sun, Tablet, Trophy, Upload, X } from 'lucide-react';
-import { formatBytes, formatLastActivity, formatPlaytime } from '../utils/formatters';
+import { Camera, ChartColumn, Check, ChevronLeft, ChevronRight, Clock, Cloud, Cpu, Download, FolderInput, Gamepad2, Globe, HardDrive, Layers, Library, Mail, Monitor, Moon, Palette, PenLine, Play, Plus, Puzzle, RefreshCw, Search, SlidersHorizontal, Smartphone, Star, Sun, Tablet, Trash2, Trophy, Upload, X } from 'lucide-react';
+import { formatLastActivity, formatPlaytime } from '../utils/formatters';
 import { useGamepadNavigation } from '../hooks/useGamepadNavigation';
 import { parsePlayniteConstantsXaml } from '../utils/themeTranslator';
 import { getAllOwnedCopiesForGame } from '../utils/libraryExporter';
 import { computeAndroidThemeTokens, tokensToCssVariables } from '../utils/androidThemeAdapter';
+import { resolveGameCrossPlayProfile, getCrossPlayTierMeta } from '../utils/crossPlayEngine';
 import {
   KNOWN_ANDROID_EMULATORS,
-  checkPendingAndroidShare,
   isNativeAndroidRuntime,
   launchAndroidApp,
   scanAndroidDeviceApps,
-  subscribeAndroidShareSheet,
-  syncAndroidSystemBars,
 } from '../utils/androidNativeBridge';
 import { AndroidConsoleLauncher } from './AndroidConsoleLauncher';
 import { BackupSyncCenter } from './BackupSyncCenter';
 import { CameraOcrModal } from './CameraOcrModal';
+import { CrossPlayHubView, CrossPlayInspectorSection } from './CrossPlayHubView';
 
 const COMPLETION_STATUSES = [
   "Not Played",
@@ -29,6 +28,7 @@ const COMPLETION_STATUSES = [
   "On Hold",
   "Abandoned"
 ];
+
 function AndroidExperienceShell({
   shellExperience,
   onChangeShellExperience,
@@ -52,6 +52,14 @@ function AndroidExperienceShell({
   onToggleFavorite,
   onUpdateCompletionStatus,
   onEditGame,
+  onAddGame,
+  onDeleteGame,
+  onUpdateLibrary,
+  onOpenEmulatorsModal,
+  onOpenExportModal,
+  showCrossPlayLabels = false,
+  onToggleShowCrossPlayLabels,
+  onUpdateGameCrossPlay,
   onOpenNintendoImporter,
   onImportOcrGames,
   onImportAndroidApps,
@@ -64,8 +72,7 @@ function AndroidExperienceShell({
   onUpdateNextcloudConfig,
   linuxPeerUrl,
   onUpdateLinuxPeerUrl,
-  onNotify,
-  isDemoPreviewMode
+  onNotify
 }) {
   var _a;
   const isTablet = shellExperience === "android-tablet";
@@ -78,13 +85,22 @@ function AndroidExperienceShell({
   const [selectedGameId, setSelectedGameId] = reactExports.useState(((_a = games[0]) == null ? void 0 : _a.id) || null);
   const [phoneSheetOpen, setPhoneSheetOpen] = reactExports.useState(false);
   const [scannedApps, setScannedApps] = reactExports.useState([]);
-  const [scanIsNative, setScanIsNative] = reactExports.useState(isNativeAndroidRuntime());
   const [scanningDevice, setScanningDevice] = reactExports.useState(false);
   const addonUploadRef = reactExports.useRef(null);
-  const successStoryEnabled = addons.some((a) => a.id === "addon-successstory" && a.enabled);
-  const hltbEnabled = addons.some((a) => a.id === "addon-hltb" && a.enabled);
-  const duplicateHiderEnabled = addons.some((a) => a.id === "addon-duplicatehider" && a.enabled);
-  const ludusaviEnabled = addons.some((a) => a.id === "addon-ludusavi" && a.enabled);
+
+  const successStoryEnabled = addons.some(
+    (a) => (a.id === "SuccessStory_PlaynitePext" || a.id === "addon-successstory") && a.enabled
+  );
+  const hltbEnabled = addons.some(
+    (a) => (a.id === "HowLongToBeat_PlaynitePext" || a.id === "addon-hltb") && a.enabled
+  );
+  const duplicateHiderEnabled = addons.some(
+    (a) => (a.id === "DuplicateHider_PlaynitePext" || a.id === "addon-duplicatehider") && a.enabled
+  );
+  const ludusaviEnabled = addons.some(
+    (a) => (a.id === "LudusaviBackup_PlaynitePext" || a.id === "addon-ludusavi") && a.enabled
+  );
+
   const themeTokens = reactExports.useMemo(
     () => computeAndroidThemeTokens(
       appearanceMode,
@@ -95,6 +111,7 @@ function AndroidExperienceShell({
     [appearanceMode, activeThemePalette, themeAdaptationMode, enforceContrastGuard]
   );
   const cssVars = reactExports.useMemo(() => tokensToCssVariables(themeTokens), [themeTokens]);
+
   const visibleGames = reactExports.useMemo(() => {
     let list = games.filter((g) => !g.hidden);
     if (duplicateHiderEnabled) {
@@ -134,15 +151,14 @@ function AndroidExperienceShell({
     }
     return list;
   }, [games, duplicateHiderEnabled, platformDrillFilter, quickFilter, searchQuery]);
+
   const selectedGame = reactExports.useMemo(() => {
     return games.find((g) => g.id === selectedGameId) || visibleGames[0] || null;
   }, [games, selectedGameId, visibleGames]);
-  reactExports.useMemo(() => {
-    if (!selectedGame) return [];
-    return getAllOwnedCopiesForGame(selectedGame, games);
-  }, [selectedGame, games]);
+
   const themeAddons = reactExports.useMemo(() => addons.filter((a) => a.packageFormat === ".pthm"), [addons]);
   const pextAddons = reactExports.useMemo(() => addons.filter((a) => a.packageFormat === ".pext"), [addons]);
+
   const settingsPayload = reactExports.useMemo(
     () => ({
       appearanceMode,
@@ -154,16 +170,18 @@ function AndroidExperienceShell({
     }),
     [appearanceMode, androidUiStyle, themeAdaptationMode, enforceContrastGuard, activeThemeId, activeThemePalette]
   );
+
   const cycleAppearanceMode = () => {
     const order = ["dark", "amoled", "light", "system"];
     const idx = order.indexOf(appearanceMode);
     onChangeAppearanceMode(order[(idx + 1) % order.length]);
   };
+
   const controllerInfo = useGamepadNavigation({
     enabled: androidUiStyle === "material-hub",
     enableKeyboardArrows: false,
     onAction: (action) => {
-      const tabs = ["library", "platforms", "import", "more"];
+      const tabs = ["library", "crossplay", "platforms", "import", "more"];
       if (action === "actionY") {
         onChangeAndroidUiStyle("console-launcher");
       } else if (action === "prevSection") {
@@ -177,24 +195,27 @@ function AndroidExperienceShell({
       }
     }
   });
-  const handleRunAndroidDeviceScan = async (previewDemo = false) => {
+
+  const handleRunAndroidDeviceScan = async () => {
     setScanningDevice(true);
     try {
-      const res = await scanAndroidDeviceApps(previewDemo);
-      setScanIsNative(res.isNativeScan);
+      const res = await scanAndroidDeviceApps(false);
       setScannedApps(res.apps);
-      if (res.apps.length === 0 && !res.isNativeScan) {
+      if (res.apps.length === 0) {
         onNotify(
-          'Browser preview cannot query Android packages directly—install the APK on Android or click "Preview Sample Android Scan".',
+          res.isNativeScan
+            ? "No new installed Android games or emulators found on this device."
+            : "Android package scanning requires the installed Android app.",
           "Info"
         );
       } else {
-        onNotify(`Discovered ${res.apps.length} Android game(s) and emulator(s).`, "Update");
+        onNotify(`Discovered ${res.apps.length} installed Android game(s) and emulator(s).`, "Update");
       }
     } finally {
       setScanningDevice(false);
     }
   };
+
   const handleUploadCustomAddonFile = (e) => {
     var _a2;
     const file = (_a2 = e.target.files) == null ? void 0 : _a2[0];
@@ -208,17 +229,15 @@ function AndroidExperienceShell({
         const newTheme = {
           id: `theme-custom-${Date.now()}`,
           name: file.name.replace(/\.(pthm|xaml)$/i, ""),
-          author: "Imported on Android (SAF)",
+          author: "Custom Theme",
           version: "1.0.0",
           sdkVersion: "Playnite 10",
           packageFormat: ".pthm",
           runtimeBridge: "XAML Theme Translator",
           type: "ThemeDesktop",
-          description: "Custom Playnite .pthm / Constants.xaml theme imported via Android Storage Access Framework.",
+          description: "Custom Playnite .pthm theme.",
           linuxPath: `/storage/emulated/0/PlayniteGemiZite/Themes/${file.name}`,
-          extensionYaml: `Id: CustomTheme_${Date.now()}
-Name: ${file.name}
-Version: 1.0.0`,
+          extensionYaml: `Id: CustomTheme_${Date.now()}\nName: ${file.name}\nVersion: 1.0.0`,
           constantsXaml: content,
           themePalette: parsedPalette,
           installed: true,
@@ -226,30 +245,31 @@ Version: 1.0.0`,
         };
         onUploadCustomPthmOrPext(newTheme);
         onSelectThemeAddon(newTheme.id);
-        onNotify(`Imported and applied .pthm theme "${newTheme.name}" through Android Theme Adapter.`, "Update");
+        onNotify(`Imported and applied .pthm theme "${newTheme.name}".`, "Update");
       } else {
         const newPext = {
           id: `pext-custom-${Date.now()}`,
           name: file.name.replace(/\.(pext|yaml|yml)$/i, ""),
-          author: "Imported on Android (SAF)",
+          author: "Custom Add-on",
           version: "1.0.0",
           sdkVersion: "PlayniteSDK 6.11",
           packageFormat: ".pext",
           runtimeBridge: "PlayniteSDK .NET/Mono Shim",
           type: "GenericPlugin",
-          description: "Custom Playnite .pext extension imported via Android Storage Access Framework.",
+          description: "Custom Playnite .pext extension.",
           linuxPath: `/storage/emulated/0/PlayniteGemiZite/Extensions/${file.name}`,
           extensionYaml: content.slice(0, 800) || `Name: ${file.name}`,
           installed: true,
           enabled: true
         };
         onUploadCustomPthmOrPext(newPext);
-        onNotify(`Installed .pext add-on "${newPext.name}" on Android.`, "Update");
+        onNotify(`Installed .pext add-on "${newPext.name}".`, "Update");
       }
     };
     reader.readAsText(file);
     e.target.value = "";
   };
+
   const renderGameDetailContent = (game) => {
     var _a2, _b, _c, _d;
     const copies = getAllOwnedCopiesForGame(game, games);
@@ -297,14 +317,14 @@ Version: 1.0.0`,
                 onLaunchGame(game);
               }
             },
-            className: "flex-1 min-h-[48px] px-4 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform",
+            className: "flex-1 min-h-[46px] px-4 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform",
             style: {
               backgroundColor: "var(--android-accent)",
               color: "var(--android-accent-fg)"
             },
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "w-4 h-4 fill-current" }),
-              game.androidPackageName ? "Launch Android App" : game.isInstalled ? "Play Game" : "Launch / Configure"
+              game.androidPackageName ? "Launch App" : game.isInstalled ? "Play" : "Install / Configure"
             ]
           }
         ),
@@ -312,9 +332,10 @@ Version: 1.0.0`,
           "button",
           {
             onClick: () => onToggleFavorite(game.id),
-            className: "min-w-[48px] min-h-[48px] rounded-2xl border flex items-center justify-center",
+            className: "min-w-[46px] min-h-[46px] rounded-2xl border flex items-center justify-center",
             style: { backgroundColor: "var(--android-surface-2)", borderColor: "var(--android-border)" },
             "aria-label": "Toggle favorite",
+            title: "Favorite",
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: `w-5 h-5 ${game.favorite ? "fill-amber-400 text-amber-400" : ""}` })
           }
         ),
@@ -322,10 +343,22 @@ Version: 1.0.0`,
           "button",
           {
             onClick: () => onEditGame(game),
-            className: "min-w-[48px] min-h-[48px] rounded-2xl border flex items-center justify-center",
+            className: "min-w-[46px] min-h-[46px] rounded-2xl border flex items-center justify-center",
             style: { backgroundColor: "var(--android-surface-2)", borderColor: "var(--android-border)" },
-            "aria-label": "Edit game metadata",
+            "aria-label": "Edit game",
+            title: "Edit Game",
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(PenLine, { className: "w-4 h-4" })
+          }
+        ),
+        onDeleteGame && /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            onClick: () => onDeleteGame(game.id),
+            className: "min-w-[46px] min-h-[46px] rounded-2xl border flex items-center justify-center text-rose-400",
+            style: { backgroundColor: "var(--android-surface-2)", borderColor: "var(--android-border)" },
+            "aria-label": "Delete game",
+            title: "Remove Game",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "w-4 h-4" })
           }
         )
       ] }),
@@ -340,8 +373,8 @@ Version: 1.0.0`,
               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-mono-tabular text-sm font-bold mt-0.5", children: formatPlaytime(game.playtime) })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] opacity-70", children: "Status" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold mt-1 truncate", children: game.completionStatus })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] opacity-70", children: "Last Played" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold mt-1 truncate", children: formatLastActivity(game.lastActivity) })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] opacity-70", children: "Score" }),
@@ -357,7 +390,7 @@ Version: 1.0.0`,
           {
             value: game.completionStatus,
             onChange: (e) => onUpdateCompletionStatus(game.id, e.target.value),
-            className: "w-full min-h-[44px] px-3 rounded-xl border text-xs font-medium",
+            className: "w-full min-h-[42px] px-3 rounded-xl border text-xs font-medium",
             style: {
               backgroundColor: "var(--android-surface-2)",
               borderColor: "var(--android-border)",
@@ -367,18 +400,29 @@ Version: 1.0.0`,
           }
         )
       ] }),
+      showCrossPlayLabels && /* @__PURE__ */ jsxRuntimeExports.jsx(
+        CrossPlayInspectorSection,
+        {
+          game,
+          allGames: games,
+          compact: true,
+          onOpenCrossPlayHub: () => setActiveTab("crossplay"),
+          onOpenExportModal,
+          onUpdateGameCrossPlay
+        }
+      ),
       (successStoryEnabled || hltbEnabled || ludusaviEnabled || duplicateHiderEnabled && copies.length > 1) && /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "div",
         {
           className: "p-3.5 rounded-2xl border space-y-3",
           style: { backgroundColor: "var(--android-surface-1)", borderColor: "var(--android-border)" },
           children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-bold opacity-80", children: "Active Playnite .pext Add-ons" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-bold opacity-80", children: "Add-on Data" }),
             successStoryEnabled && achTotal > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1.5 font-medium", children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Trophy, { className: "w-3.5 h-3.5 text-amber-400" }),
-                  "SuccessStory Achievements"
+                  "Achievements"
                 ] }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono-tabular", children: [
                   achUnlocked,
@@ -413,7 +457,6 @@ Version: 1.0.0`,
             duplicateHiderEnabled && copies.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5 pt-1 border-t", style: { borderColor: "var(--android-border)" }, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs font-medium inline-flex items-center gap-1.5", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Layers, { className: "w-3.5 h-3.5 text-emerald-400" }),
-                "DuplicateHider · ",
                 copies.length,
                 " Owned Copies"
               ] }),
@@ -439,17 +482,24 @@ Version: 1.0.0`,
                 /* @__PURE__ */ jsxRuntimeExports.jsx(HardDrive, { className: "w-3.5 h-3.5 opacity-80" }),
                 "Ludusavi Save Backup"
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] opacity-80", children: ((_d = game.addonData) == null ? void 0 : _d.ludusaviBackedUp) ? "Backed up" : "Ready to back up" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] opacity-80", children: ((_d = game.addonData) == null ? void 0 : _d.ludusaviBackedUp) ? "Backed up" : "Ready" })
             ] })
           ]
         }
       ),
-      game.description && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1", children: [
+      game.description && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold opacity-75", children: "About" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-85 leading-relaxed", children: game.description })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "div",
+          {
+            className: "text-xs opacity-90 leading-relaxed space-y-2",
+            dangerouslySetInnerHTML: { __html: game.description }
+          }
+        )
       ] })
     ] });
   };
+
   if (androidUiStyle === "console-launcher") {
     return /* @__PURE__ */ jsxRuntimeExports.jsxs(
       "div",
@@ -507,23 +557,28 @@ Version: 1.0.0`,
       }
     );
   }
+
   const navDestinations = [
     { id: "library", label: "Library", icon: Library },
+    { id: "crossplay", label: "Cross-Play", icon: Globe },
     { id: "platforms", label: "Platforms", icon: Gamepad2 },
-    { id: "import", label: "Scan & Import", icon: ScanLine },
-    { id: "more", label: "More", icon: SlidersHorizontal }
+    { id: "import", label: "Add & Import", icon: FolderInput },
+    { id: "more", label: "Settings", icon: SlidersHorizontal }
   ];
+
   const platformShelfCatalog = [
+    { id: "Steam", title: "Steam & Linux PC", subtitle: "Steam, Bazzite & Desktop Libraries" },
+    { id: "Epic", title: "Epic & GOG / Heroic", subtitle: "Epic Games, GOG & Heroic Launcher" },
     { id: "Android", title: "Android Games", subtitle: "Installed APKs & Google Play" },
     { id: "Switch 2", title: "Nintendo Switch 2", subtitle: "Nintendo eShop & Nintendo Store" },
-    { id: "Switch", title: "Nintendo Switch", subtitle: "Nintendo eShop & Physical" },
+    { id: "Switch", title: "Nintendo Switch", subtitle: "Nintendo eShop & Cartridges" },
     { id: "Wii U", title: "Wii U", subtitle: "Wii U eShop & Discs" },
-    { id: "New Nintendo 3DS", title: "New 3DS / N2DS", subtitle: "N3DS Exclusives & SNES VC" },
+    { id: "New Nintendo 3DS", title: "New 3DS / N2DS", subtitle: "N3DS Exclusives & Virtual Console" },
     { id: "3DS", title: "Nintendo 3DS / 2DS", subtitle: "3DS eShop & Cartridges" },
-    { id: "Wii", title: "Nintendo Wii", subtitle: "Wii Shop Channel & WiiWare" },
-    { id: "DSi", title: "Nintendo DSi", subtitle: "Nintendo DSi Shop & DSiWare" },
-    { id: "Steam", title: "Steam & Linux PC", subtitle: "Bazzite, SteamOS & Desktop Sync" }
+    { id: "Wii", title: "Nintendo Wii", subtitle: "Wii Shop Channel & Discs" },
+    { id: "DSi", title: "Nintendo DSi", subtitle: "Nintendo DSi Shop & DSiWare" }
   ];
+
   const shellContent = /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "div",
     {
@@ -537,23 +592,98 @@ Version: 1.0.0`,
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "header",
           {
-            className: "flex items-center justify-between gap-2 px-3 sm:px-4 h-[52px] pt-safe border-b shrink-0",
+            className: "flex items-center justify-between gap-2 px-3 sm:px-4 min-h-[56px] py-2 border-b shrink-0",
             style: {
               backgroundColor: "var(--android-surface-1)",
               borderColor: "var(--android-border)"
             },
             children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 min-w-0", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-display font-extrabold text-sm sm:text-base tracking-tight truncate", children: "PlayniteGemiZite" }),
-                isDemoPreviewMode && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] opacity-65 whitespace-nowrap hidden sm:inline", children: "· Preview" })
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2.5 min-w-0", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: "/assets/applogo.png", alt: "", className: "w-6 h-6 object-contain shrink-0" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-display font-extrabold text-sm sm:text-base tracking-tight truncate", children: "PlayniteGemiZite" })
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1 shrink-0", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 shrink-0 flex-wrap justify-end", children: [
+                onAddGame && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: onAddGame,
+                    className: "min-h-[38px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap",
+                    style: {
+                      backgroundColor: "var(--android-surface-2)",
+                      borderColor: "var(--android-border)",
+                      color: "var(--android-text)"
+                    },
+                    title: "Add Game Manually",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "w-3.5 h-3.5", style: { color: "var(--android-accent)" } }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: "Add Game" })
+                    ]
+                  }
+                ),
+                onUpdateLibrary && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: onUpdateLibrary,
+                    className: "min-h-[38px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap",
+                    style: {
+                      backgroundColor: "var(--android-surface-2)",
+                      borderColor: "var(--android-border)",
+                      color: "var(--android-text)"
+                    },
+                    title: "Scan & Update Storefront Libraries",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "w-3.5 h-3.5", style: { color: "var(--android-accent)" } }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden md:inline", children: "Scan Libraries" })
+                    ]
+                  }
+                ),
+                onToggleShowCrossPlayLabels && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: onToggleShowCrossPlayLabels,
+                    className: "min-h-[38px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap",
+                    style: {
+                      backgroundColor: showCrossPlayLabels ? "var(--android-accent-soft)" : "var(--android-surface-2)",
+                      borderColor: showCrossPlayLabels ? "var(--android-accent)" : "var(--android-border)",
+                      color: showCrossPlayLabels ? "var(--android-accent)" : "var(--android-text-muted)"
+                    },
+                    title: "Toggle Cross-Play & Cross-Save Labels (Off by default)",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "w-3.5 h-3.5" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "hidden lg:inline", children: [
+                        "Cross-Play Labels: ",
+                        showCrossPlayLabels ? "On" : "Off"
+                      ] })
+                    ]
+                  }
+                ),
+                onOpenExportModal && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    onClick: onOpenExportModal,
+                    className: "min-h-[38px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap",
+                    style: {
+                      backgroundColor: "var(--android-surface-2)",
+                      borderColor: "var(--android-border)",
+                      color: "var(--android-text)"
+                    },
+                    title: "Export Library & Cross-Play Matrix",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-3.5 h-3.5", style: { color: "var(--android-accent)" } }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden md:inline", children: "Export" })
+                    ]
+                  }
+                ),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   "button",
                   {
                     onClick: cycleAppearanceMode,
-                    className: "min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-current/5 transition-colors",
-                    title: `Appearance: ${appearanceMode} (Tap to cycle Dark / AMOLED / Light / System)`,
+                    className: "min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl border hover:bg-current/5 transition-colors",
+                    style: {
+                      backgroundColor: "var(--android-surface-2)",
+                      borderColor: "var(--android-border)"
+                    },
+                    title: `Appearance: ${appearanceMode}`,
                     "aria-label": "Switch Appearance Mode",
                     children: themeTokens.resolvedAppearance === "light" ? /* @__PURE__ */ jsxRuntimeExports.jsx(Sun, { className: "w-4 h-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Moon, { className: "w-4 h-4" })
                   }
@@ -562,23 +692,23 @@ Version: 1.0.0`,
                   "button",
                   {
                     onClick: () => onChangeAndroidUiStyle("console-launcher"),
-                    className: "min-h-[40px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap",
+                    className: "min-h-[38px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap",
                     style: {
                       backgroundColor: "var(--android-accent-soft)",
                       borderColor: "var(--android-border)",
                       color: "var(--android-accent)"
                     },
-                    title: "Switch to Console Launcher Mode (ES-DE / Pegasus style)",
+                    title: "Switch to Fullscreen Console Launcher",
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(Gamepad2, { className: "w-4 h-4" }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden xs:inline sm:inline", children: "Launcher" })
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: "Launcher" })
                     ]
                   }
                 ),
-                !isNativeAndroidRuntime() && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
                   "div",
                   {
-                    className: "flex items-center p-0.5 rounded-xl border ml-1",
+                    className: "flex items-center p-0.5 rounded-xl border",
                     style: {
                       backgroundColor: "var(--android-surface-2)",
                       borderColor: "var(--android-border)"
@@ -588,13 +718,13 @@ Version: 1.0.0`,
                         "button",
                         {
                           onClick: () => onChangeShellExperience("android-phone"),
-                          className: "min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center",
+                          className: "min-w-[32px] min-h-[32px] rounded-lg flex items-center justify-center",
                           style: {
                             backgroundColor: shellExperience === "android-phone" ? "var(--android-accent)" : "transparent",
                             color: shellExperience === "android-phone" ? "var(--android-accent-fg)" : "inherit"
                           },
-                          title: "Android Phone Form Factor",
-                          "aria-label": "Android Phone View",
+                          title: "Phone Layout",
+                          "aria-label": "Phone Layout",
                           children: /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "w-3.5 h-3.5" })
                         }
                       ),
@@ -602,24 +732,27 @@ Version: 1.0.0`,
                         "button",
                         {
                           onClick: () => onChangeShellExperience("android-tablet"),
-                          className: "min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center",
+                          className: "min-w-[32px] min-h-[32px] rounded-lg flex items-center justify-center",
                           style: {
                             backgroundColor: shellExperience === "android-tablet" ? "var(--android-accent)" : "transparent",
                             color: shellExperience === "android-tablet" ? "var(--android-accent-fg)" : "inherit"
                           },
-                          title: "Android Tablet / Foldable Form Factor",
-                          "aria-label": "Android Tablet View",
+                          title: "Tablet Split-Pane Layout",
+                          "aria-label": "Tablet Layout",
                           children: /* @__PURE__ */ jsxRuntimeExports.jsx(Tablet, { className: "w-3.5 h-3.5" })
                         }
                       ),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs(
                         "button",
                         {
                           onClick: () => onChangeShellExperience("desktop"),
-                          className: "min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center",
-                          title: "Return to Linux Desktop UI",
-                          "aria-label": "Linux Desktop View",
-                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(Monitor, { className: "w-3.5 h-3.5" })
+                          className: "min-h-[32px] px-2 rounded-lg flex items-center justify-center gap-1 text-[11px] font-semibold",
+                          title: "Switch to Full Desktop Playnite Interface",
+                          "aria-label": "Full Desktop View",
+                          children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(Monitor, { className: "w-3.5 h-3.5" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden xl:inline", children: "Desktop UI" })
+                          ]
                         }
                       )
                     ]
@@ -639,8 +772,8 @@ Version: 1.0.0`,
             },
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 text-xs", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold", children: "Shared Nintendo Email Received" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "opacity-80 ml-1.5 truncate", children: pendingSharePayload.subject || pendingSharePayload.fileName || "Ready to parse" })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold", children: "Shared Nintendo Receipt Received" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "opacity-80 ml-1.5 truncate", children: pendingSharePayload.subject || pendingSharePayload.fileName || "Ready to import" })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 shrink-0", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -672,7 +805,7 @@ Version: 1.0.0`,
           isTablet && /* @__PURE__ */ jsxRuntimeExports.jsx(
             "aside",
             {
-              className: "w-[84px] border-r flex flex-col items-center py-3 gap-2 shrink-0",
+              className: "w-[88px] border-r flex flex-col items-center py-3 gap-2 shrink-0",
               style: {
                 backgroundColor: "var(--android-surface-1)",
                 borderColor: "var(--android-border)"
@@ -688,14 +821,14 @@ Version: 1.0.0`,
                       if (dest.id === "more") setMoreSubView("menu");
                       if (dest.id === "import") setImportSubView("hub");
                     },
-                    className: "w-16 py-2 rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors",
+                    className: "w-18 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors",
                     style: {
                       backgroundColor: active ? "var(--android-accent-soft)" : "transparent",
                       color: active ? "var(--android-accent)" : "var(--android-text-muted)"
                     },
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "w-5 h-5" }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] font-semibold text-center leading-tight", children: dest.label })
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] font-semibold text-center leading-tight", children: dest.label })
                     ]
                   },
                   dest.id
@@ -715,7 +848,7 @@ Version: 1.0.0`,
                         type: "search",
                         value: searchQuery,
                         onChange: (e) => setSearchQuery(e.target.value),
-                        placeholder: `Search ${visibleGames.length} games, platforms, shops...`,
+                        placeholder: `Search ${visibleGames.length} games, platforms, storefronts...`,
                         className: "w-full min-h-[44px] pl-10 pr-4 rounded-2xl border text-sm outline-none",
                         style: {
                           backgroundColor: "var(--android-surface-1)",
@@ -744,9 +877,9 @@ Version: 1.0.0`,
                     { id: "all", label: "All" },
                     { id: "installed", label: "Installed" },
                     { id: "favorites", label: "Favorites" },
+                    { id: "pc", label: "PC / Linux" },
                     { id: "android", label: "Android" },
-                    { id: "nintendo", label: "Nintendo" },
-                    { id: "pc", label: "PC / Linux" }
+                    { id: "nintendo", label: "Nintendo" }
                   ].map((f) => {
                     const active = quickFilter === f.id;
                     return /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -768,35 +901,69 @@ Version: 1.0.0`,
                 /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 overflow-y-auto px-3.5 pb-4", children: visibleGames.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
                   "div",
                   {
-                    className: "mt-6 p-6 rounded-3xl border text-center space-y-3",
+                    className: "mt-6 p-6 rounded-3xl border text-center space-y-3 max-w-xl mx-auto",
                     style: {
                       backgroundColor: "var(--android-surface-1)",
                       borderColor: "var(--android-border)"
                     },
                     children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-base font-bold", children: "No matching games" }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-75", children: "Scan your Android apps, point your camera at a console screen or game shelf, or sync from Linux / Google Drive / Nextcloud." }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        "button",
-                        {
-                          onClick: () => setActiveTab("import"),
-                          className: "min-h-[44px] px-4 rounded-xl text-xs font-bold",
-                          style: {
-                            backgroundColor: "var(--android-accent)",
-                            color: "var(--android-accent-fg)"
-                          },
-                          children: "Open Scan & Import"
-                        }
-                      )
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-base font-bold", children: games.length === 0 ? "Your Game Library Is Empty" : "No Matching Games" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-75 leading-relaxed", children: games.length === 0 ? "Add games manually, scan your storefront libraries (Steam, Epic, GOG, itch.io, Heroic, Lutris), import emulated ROMs, scan installed Android apps, or restore a backup." : "Clear your search or filter above to see your games." }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-center gap-2 pt-1", children: [
+                        onAddGame && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                          "button",
+                          {
+                            onClick: onAddGame,
+                            className: "min-h-[42px] px-4 rounded-xl text-xs font-bold flex items-center gap-1.5",
+                            style: {
+                              backgroundColor: "var(--android-accent)",
+                              color: "var(--android-accent-fg)"
+                            },
+                            children: [
+                              /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "w-4 h-4" }),
+                              "Add Game Manually"
+                            ]
+                          }
+                        ),
+                        onUpdateLibrary && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                          "button",
+                          {
+                            onClick: onUpdateLibrary,
+                            className: "min-h-[42px] px-4 rounded-xl text-xs font-semibold border flex items-center gap-1.5",
+                            style: {
+                              backgroundColor: "var(--android-surface-2)",
+                              borderColor: "var(--android-border)"
+                            },
+                            children: [
+                              /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "w-3.5 h-3.5" }),
+                              "Scan Storefront Libraries"
+                            ]
+                          }
+                        ),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "button",
+                          {
+                            onClick: () => setActiveTab("import"),
+                            className: "min-h-[42px] px-4 rounded-xl text-xs font-semibold border",
+                            style: {
+                              backgroundColor: "var(--android-surface-2)",
+                              borderColor: "var(--android-border)"
+                            },
+                            children: "All Import Options"
+                          }
+                        )
+                      ] })
                     ]
                   }
                 ) : /* @__PURE__ */ jsxRuntimeExports.jsx(
                   "div",
                   {
-                    className: `grid gap-3 ${isTablet ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-2"}`,
+                    className: `grid gap-3 ${isTablet ? "grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "grid-cols-2"}`,
                     children: visibleGames.map((game) => {
                       const isSelected = (selectedGame == null ? void 0 : selectedGame.id) === game.id;
                       const copiesCount = duplicateHiderEnabled ? getAllOwnedCopiesForGame(game, games).length : 1;
+                      const cp = showCrossPlayLabels ? resolveGameCrossPlayProfile(game, games) : null;
+                      const cpBadge = cp ? getCrossPlayTierMeta(cp.tier) : null;
                       return /* @__PURE__ */ jsxRuntimeExports.jsxs(
                         "button",
                         {
@@ -828,6 +995,13 @@ Version: 1.0.0`,
                                       className: "w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                                     }
                                   ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-full h-full p-3 flex flex-col justify-end bg-gradient-to-br from-slate-800 to-slate-950 text-white", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-display font-bold text-sm line-clamp-3", children: game.name }) }),
+                                  showCrossPlayLabels && cp && cp.tier !== "single-player" && cpBadge && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                    "span",
+                                    {
+                                      className: `absolute top-2 left-2 px-1.5 py-0.5 rounded text-[10px] font-bold border backdrop-blur-sm ${cpBadge.textColorClass} ${cpBadge.bgColorClass} ${cpBadge.borderColorClass}`,
+                                      children: cpBadge.shortLabel
+                                    }
+                                  ),
                                   game.favorite && /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: "w-4 h-4 fill-amber-400 text-amber-400 absolute top-2 right-2 drop-shadow" })
                                 ]
                               }
@@ -859,19 +1033,37 @@ Version: 1.0.0`,
               isTablet && /* @__PURE__ */ jsxRuntimeExports.jsx(
                 "aside",
                 {
-                  className: "w-[340px] lg:w-[390px] border-l overflow-y-auto p-4 shrink-0",
+                  className: "w-[350px] lg:w-[400px] border-l overflow-y-auto p-4 shrink-0",
                   style: {
                     backgroundColor: "var(--android-surface-1)",
                     borderColor: "var(--android-border)"
                   },
-                  children: selectedGame ? renderGameDetailContent(selectedGame) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-full flex items-center justify-center text-xs opacity-65 text-center", children: "Select any game to inspect details, launch options, and Playnite .pext add-on stats." })
+                  children: selectedGame ? renderGameDetailContent(selectedGame) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-full flex items-center justify-center text-xs opacity-65 text-center px-4", children: "Select a game to view details, launch options, and metadata." })
                 }
               )
             ] }),
+            activeTab === "crossplay" && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 min-w-0 flex overflow-hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              CrossPlayHubView,
+              {
+                games,
+                onNavigateBack: () => setActiveTab("library"),
+                onSelectGame: (id) => {
+                  setSelectedGameId(id);
+                  setActiveTab("library");
+                },
+                onPlayOrInstall: onLaunchGame,
+                onOpenExportModal: () => {
+                  if (onOpenExportModal) onOpenExportModal();
+                },
+                onUpdateGameCrossPlay: (gameId, profile, summaryNote) => {
+                  if (onUpdateGameCrossPlay) onUpdateGameCrossPlay(gameId, profile, summaryNote);
+                }
+              }
+            ) }),
             activeTab === "platforms" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 overflow-y-auto p-4 space-y-5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-lg font-bold", children: "Platforms & Official Storefronts" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-75 mt-0.5", children: "Tap any platform to filter your library—covering Android, PC/Linux, and all 7 Nintendo digital platforms across all 4 official shops." })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-lg font-bold", children: "Platforms & Storefronts" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-75 mt-0.5", children: "Filter your library by platform or launch an emulator." })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `grid gap-3 ${isTablet ? "grid-cols-3" : "grid-cols-2"}`, children: platformShelfCatalog.map((shelf) => {
                 const count = games.filter(
@@ -902,7 +1094,7 @@ Version: 1.0.0`,
                 );
               }) }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2.5 pt-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-sm font-bold", children: "Android Emulator Direct Launchers" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-sm font-bold", children: "Emulators" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5", children: KNOWN_ANDROID_EMULATORS.slice(0, 8).map((emu) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
                   "div",
                   {
@@ -923,7 +1115,7 @@ Version: 1.0.0`,
                             const res = await launchAndroidApp(emu.packageName);
                             onNotify(res.message, res.launched ? "Update" : "Info");
                           },
-                          className: "min-h-[40px] px-3 rounded-xl text-xs font-semibold border shrink-0",
+                          className: "min-h-[38px] px-3 rounded-xl text-xs font-semibold border shrink-0",
                           style: {
                             backgroundColor: "var(--android-surface-2)",
                             borderColor: "var(--android-border)"
@@ -939,80 +1131,196 @@ Version: 1.0.0`,
             ] }),
             activeTab === "import" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-h-0 flex flex-col overflow-hidden", children: [
               importSubView === "hub" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 overflow-y-auto p-4 space-y-3", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-lg font-bold", children: "Scan & Import Games" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-75 mt-0.5", children: "Zero storefront passwords required. Use your camera, Android Share Sheet, or local device discovery." })
-                ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "button",
-                  {
-                    onClick: () => setImportSubView("ocr"),
-                    className: "w-full p-4 rounded-2xl border text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-transform",
-                    style: {
-                      backgroundColor: "var(--android-surface-1)",
-                      borderColor: "var(--android-border)"
-                    },
-                    children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-3.5 min-w-0", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx(
-                          "div",
-                          {
-                            className: "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0",
-                            style: { backgroundColor: "var(--android-accent-soft)", color: "var(--android-accent)" },
-                            children: /* @__PURE__ */ jsxRuntimeExports.jsx(Camera, { className: "w-5 h-5" })
-                          }
-                        ),
-                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Camera OCR Scanner (On-Device ML Kit)" }),
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 mt-0.5 leading-relaxed", children: "Snap Switch/Wii U/3DS/Wii/DSi redownload screens or physical box covers & vertical shelf spines." })
-                        ] })
-                      ] }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-5 h-5 opacity-50 shrink-0" })
-                    ]
-                  }
-                ),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "button",
-                  {
-                    onClick: () => onOpenNintendoImporter(),
-                    className: "w-full p-4 rounded-2xl border text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-transform",
-                    style: {
-                      backgroundColor: "var(--android-surface-1)",
-                      borderColor: "var(--android-border)"
-                    },
-                    children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-3.5 min-w-0", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-rose-500/15 text-rose-400", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Mail, { className: "w-5 h-5" }) }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Nintendo 3-Method Importer & Share Sheet" }),
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 mt-0.5 leading-relaxed", children: "Covers Wii, Wii U, Switch, Switch 2, DSi, 3DS/2DS & N3DS/N2DS across DSi Shop, Wii Shop Channel, Nintendo Store & eShop. Share any Nintendo email directly from Gmail/Outlook!" })
-                        ] })
-                      ] }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-5 h-5 opacity-50 shrink-0" })
-                    ]
-                  }
-                ),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "button",
-                  {
-                    onClick: () => setImportSubView("device-scan"),
-                    className: "w-full p-4 rounded-2xl border text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-transform",
-                    style: {
-                      backgroundColor: "var(--android-surface-1)",
-                      borderColor: "var(--android-border)"
-                    },
-                    children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-3.5 min-w-0", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-emerald-500/15 text-emerald-400", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "w-5 h-5" }) }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Detect Installed Android Games & Emulators" }),
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 mt-0.5 leading-relaxed", children: "Play-Store-compliant Android PackageManager scan for native mobile games and installed emulators." })
-                        ] })
-                      ] }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-5 h-5 opacity-50 shrink-0" })
-                    ]
-                  }
-                )
+                /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-lg font-bold", children: "Add & Import Games" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `grid gap-3 ${isTablet ? "grid-cols-2" : "grid-cols-1"}`, children: [
+                  onAddGame && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      onClick: onAddGame,
+                      className: "p-4 rounded-2xl border text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-transform",
+                      style: {
+                        backgroundColor: "var(--android-surface-1)",
+                        borderColor: "var(--android-border)"
+                      },
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3.5 min-w-0", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            "div",
+                            {
+                              className: "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0",
+                              style: { backgroundColor: "var(--android-accent-soft)", color: "var(--android-accent)" },
+                              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "w-5 h-5" })
+                            }
+                          ),
+                          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Add Game Manually" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 mt-0.5", children: "Create a game entry with custom platform, runner, executable, or ROM path." })
+                          ] })
+                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-5 h-5 opacity-50 shrink-0" })
+                      ]
+                    }
+                  ),
+                  onUpdateLibrary && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      onClick: () => {
+                        onUpdateLibrary();
+                        setActiveTab("library");
+                      },
+                      className: "p-4 rounded-2xl border text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-transform",
+                      style: {
+                        backgroundColor: "var(--android-surface-1)",
+                        borderColor: "var(--android-border)"
+                      },
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3.5 min-w-0", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            "div",
+                            {
+                              className: "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0",
+                              style: { backgroundColor: "var(--android-accent-soft)", color: "var(--android-accent)" },
+                              children: /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "w-5 h-5" })
+                            }
+                          ),
+                          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Scan Storefront Libraries" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 mt-0.5", children: "Update Steam, Epic Games, GOG, itch.io, Heroic, Lutris, and Flatpak games." })
+                          ] })
+                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-5 h-5 opacity-50 shrink-0" })
+                      ]
+                    }
+                  ),
+                  onOpenEmulatorsModal && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      onClick: onOpenEmulatorsModal,
+                      className: "p-4 rounded-2xl border text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-transform",
+                      style: {
+                        backgroundColor: "var(--android-surface-1)",
+                        borderColor: "var(--android-border)"
+                      },
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3.5 min-w-0", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            "div",
+                            {
+                              className: "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-purple-500/15 text-purple-400",
+                              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Cpu, { className: "w-5 h-5" })
+                            }
+                          ),
+                          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Emulators & ROM Import" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 mt-0.5", children: "Configure emulators and import ROM files into your library." })
+                          ] })
+                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-5 h-5 opacity-50 shrink-0" })
+                      ]
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      onClick: () => setImportSubView("device-scan"),
+                      className: "p-4 rounded-2xl border text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-transform",
+                      style: {
+                        backgroundColor: "var(--android-surface-1)",
+                        borderColor: "var(--android-border)"
+                      },
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3.5 min-w-0", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-emerald-500/15 text-emerald-400", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "w-5 h-5" }) }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Scan Installed Android Apps" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 mt-0.5", children: "Detect installed Android games and emulators on this device." })
+                          ] })
+                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-5 h-5 opacity-50 shrink-0" })
+                      ]
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      onClick: () => onOpenNintendoImporter(),
+                      className: "p-4 rounded-2xl border text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-transform",
+                      style: {
+                        backgroundColor: "var(--android-surface-1)",
+                        borderColor: "var(--android-border)"
+                      },
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3.5 min-w-0", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-rose-500/15 text-rose-400", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Mail, { className: "w-5 h-5" }) }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Nintendo Library Import" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 mt-0.5", children: "Import Nintendo eShop, Nintendo Store, Wii Shop Channel, and DSi Shop games." })
+                          ] })
+                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-5 h-5 opacity-50 shrink-0" })
+                      ]
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      onClick: () => setImportSubView("ocr"),
+                      className: "p-4 rounded-2xl border text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-transform",
+                      style: {
+                        backgroundColor: "var(--android-surface-1)",
+                        borderColor: "var(--android-border)"
+                      },
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3.5 min-w-0", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            "div",
+                            {
+                              className: "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0",
+                              style: { backgroundColor: "var(--android-accent-soft)", color: "var(--android-accent)" },
+                              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Camera, { className: "w-5 h-5" })
+                            }
+                          ),
+                          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Camera OCR Scanner" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 mt-0.5", children: "Scan console download screens or physical game covers and shelf spines." })
+                          ] })
+                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-5 h-5 opacity-50 shrink-0" })
+                      ]
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      onClick: () => {
+                        setActiveTab("more");
+                        setMoreSubView("backup");
+                      },
+                      className: "p-4 rounded-2xl border text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-transform",
+                      style: {
+                        backgroundColor: "var(--android-surface-1)",
+                        borderColor: "var(--android-border)"
+                      },
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3.5 min-w-0", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            "div",
+                            {
+                              className: "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0",
+                              style: { backgroundColor: "var(--android-accent-soft)", color: "var(--android-accent)" },
+                              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Cloud, { className: "w-5 h-5" })
+                            }
+                          ),
+                          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Import Backup or Cloud Sync" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 mt-0.5", children: "Restore a Playnite backup JSON or sync with Linux Desktop, Google Drive, or Nextcloud." })
+                          ] })
+                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-5 h-5 opacity-50 shrink-0" })
+                      ]
+                    }
+                  )
+                ] })
               ] }),
               importSubView === "ocr" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-h-0 flex flex-col", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -1027,7 +1335,7 @@ Version: 1.0.0`,
                         className: "min-h-[40px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1 hover:bg-current/5",
                         children: [
                           /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "w-4 h-4" }),
-                          "Back to Scan & Import"
+                          "Back to Add & Import"
                         ]
                       }
                     )
@@ -1054,7 +1362,7 @@ Version: 1.0.0`,
                     className: "min-h-[40px] px-2.5 -ml-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1",
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "w-4 h-4" }),
-                      "Back to Scan & Import"
+                      "Back to Add & Import"
                     ]
                   }
                 ),
@@ -1067,39 +1375,24 @@ Version: 1.0.0`,
                       borderColor: "var(--android-border)"
                     },
                     children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-base font-bold", children: "Android Installed Game & Emulator Scanner" }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs opacity-75 leading-relaxed", children: [
-                        "On Android devices, this queries installed apps tagged ",
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono-tabular", children: "CATEGORY_GAME" }),
-                        " plus known emulators (RetroArch, Dolphin, Lime3DS/Azahar, melonDS, PPSSPP, NetherSX2, DuckStation) using Play-compliant manifest queries."
-                      ] }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                          "button",
-                          {
-                            onClick: () => handleRunAndroidDeviceScan(false),
-                            disabled: scanningDevice,
-                            className: "min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center gap-2",
-                            style: {
-                              backgroundColor: "var(--android-accent)",
-                              color: "var(--android-accent-fg)"
-                            },
-                            children: [
-                              /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-4 h-4 ${scanningDevice ? "animate-spin" : ""}` }),
-                              "Scan This Device"
-                            ]
-                          }
-                        ),
-                        !isNativeAndroidRuntime() && /* @__PURE__ */ jsxRuntimeExports.jsx(
-                          "button",
-                          {
-                            onClick: () => handleRunAndroidDeviceScan(true),
-                            className: "min-h-[44px] px-4 rounded-xl text-xs font-semibold border",
-                            style: { borderColor: "var(--android-border)" },
-                            children: "Preview Sample Android Scan"
-                          }
-                        )
-                      ] })
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-base font-bold", children: "Installed Android Games & Emulators" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-75 leading-relaxed", children: "Scans installed Android games and emulator apps (RetroArch, Dolphin, Lime3DS/Azahar, melonDS, PPSSPP, NetherSX2, DuckStation) on this device." }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                        "button",
+                        {
+                          onClick: handleRunAndroidDeviceScan,
+                          disabled: scanningDevice,
+                          className: "min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center gap-2",
+                          style: {
+                            backgroundColor: "var(--android-accent)",
+                            color: "var(--android-accent-fg)"
+                          },
+                          children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-4 h-4 ${scanningDevice ? "animate-spin" : ""}` }),
+                            "Scan This Device"
+                          ]
+                        }
+                      ) })
                     ]
                   }
                 ),
@@ -1108,8 +1401,7 @@ Version: 1.0.0`,
                     /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs font-bold", children: [
                       "Discovered Apps (",
                       scannedApps.length,
-                      ") ",
-                      !scanIsNative && "· Preview Simulation"
+                      ")"
                     ] }),
                     /* @__PURE__ */ jsxRuntimeExports.jsxs(
                       "button",
@@ -1166,27 +1458,63 @@ Version: 1.0.0`,
             ] }),
             activeTab === "more" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-h-0 flex flex-col overflow-hidden", children: [
               moreSubView === "menu" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 overflow-y-auto p-4 space-y-2.5", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "pb-1", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-lg font-bold", children: "Settings, Add-ons & Sync" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-75", children: "Organized into focused screens so nothing feels crowded on phones or tablets." })
-                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "pb-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-lg font-bold", children: "Settings, Add-ons & Sync" }) }),
+                onToggleShowCrossPlayLabels && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "div",
+                  {
+                    className: "w-full p-4 rounded-2xl border flex items-center justify-between gap-3",
+                    style: {
+                      backgroundColor: "var(--android-surface-1)",
+                      borderColor: "var(--android-border)"
+                    },
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3.5 min-w-0", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "div",
+                          {
+                            className: "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
+                            style: { backgroundColor: "var(--android-accent-soft)", color: "var(--android-accent)" },
+                            children: /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "w-5 h-5" })
+                          }
+                        ),
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold truncate", children: "Cross-Play & Cross-Save Labels" }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-70 truncate mt-0.5", children: "Show cross-play, cross-save, and cross-progression badges on game cards" })
+                        ] })
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "button",
+                        {
+                          onClick: onToggleShowCrossPlayLabels,
+                          className: "min-h-[38px] px-4 rounded-xl text-xs font-bold border shrink-0",
+                          style: {
+                            backgroundColor: showCrossPlayLabels ? "var(--android-accent)" : "var(--android-surface-2)",
+                            color: showCrossPlayLabels ? "var(--android-accent-fg)" : "var(--android-text)",
+                            borderColor: showCrossPlayLabels ? "transparent" : "var(--android-border)"
+                          },
+                          children: showCrossPlayLabels ? "On" : "Off"
+                        }
+                      )
+                    ]
+                  }
+                ),
                 [
                   {
                     id: "backup",
                     title: "Backup, Restore & Cross-Device Sync",
-                    subtitle: `Google Drive · Nextcloud WebDAV · Linux Desktop · Policy: ${syncPolicy.triggerMode}`,
+                    subtitle: `Google Drive · Nextcloud WebDAV · Linux Desktop`,
                     icon: Cloud
                   },
                   {
                     id: "addons",
-                    title: "Playnite .pext Add-ons Manager (Full Parity)",
-                    subtitle: `${pextAddons.filter((a) => a.enabled).length} active extensions (SuccessStory, HLTB, DuplicateHider, Ludusavi)`,
+                    title: "Add-ons & Extensions",
+                    subtitle: `${pextAddons.filter((a) => a.enabled).length} active extensions`,
                     icon: Puzzle
                   },
                   {
                     id: "appearance",
-                    title: "Dark Mode & .pthm Theme Adapter",
-                    subtitle: `Appearance: ${appearanceMode} · Adapter: ${themeAdaptationMode} · Contrast ${themeTokens.contrastRatioAccentOnSurface}:1`,
+                    title: "Appearance & Themes",
+                    subtitle: `Theme: ${appearanceMode} · Adapter: ${themeAdaptationMode}`,
                     icon: Palette
                   },
                   {
@@ -1197,9 +1525,9 @@ Version: 1.0.0`,
                   },
                   {
                     id: "controller",
-                    title: "Controller & Play Store 2026 Baseline",
-                    subtitle: `API 36 Target · API 29 Min · 16 KB Aligned · ${controllerInfo.connected ? controllerInfo.name : "Gamepad Ready"}`,
-                    icon: ShieldCheck
+                    title: "Controller & Gamepad",
+                    subtitle: controllerInfo.connected ? controllerInfo.name : "Gamepad navigation & button mapping",
+                    icon: Gamepad2
                   }
                 ].map((item) => {
                   const Icon2 = item.icon;
@@ -1242,7 +1570,7 @@ Version: 1.0.0`,
                     className: "min-h-[40px] px-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1",
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "w-4 h-4" }),
-                      "Back to More"
+                      "Back to Settings"
                     ]
                   }
                 ) }),
@@ -1275,7 +1603,7 @@ Version: 1.0.0`,
                       className: "min-h-[40px] px-2.5 -ml-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1",
                       children: [
                         /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "w-4 h-4" }),
-                        "Back to More"
+                        "Back to Settings"
                       ]
                     }
                   ),
@@ -1307,11 +1635,10 @@ Version: 1.0.0`,
                 ] }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { className: "font-display text-base font-bold", children: [
-                    "Playnite .pext Extensions (",
+                    "Add-ons & Extensions (",
                     pextAddons.length,
                     ")"
-                  ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-75 mt-0.5", children: "Every Playnite add-on feature stays active on Android phones & tablets and syncs across Google Drive, Nextcloud, and Linux Desktop." })
+                  ] })
                 ] }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2.5", children: pextAddons.map((addon) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
                   "div",
@@ -1334,8 +1661,6 @@ Version: 1.0.0`,
                         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 leading-relaxed", children: addon.description }),
                         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-[11px] opacity-60 font-mono-tabular", children: [
                           addon.packageFormat,
-                          " · ",
-                          addon.runtimeBridge,
                           " · ",
                           addon.author
                         ] })
@@ -1366,7 +1691,7 @@ Version: 1.0.0`,
                     className: "min-h-[40px] px-2.5 -ml-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1",
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "w-4 h-4" }),
-                      "Back to More"
+                      "Back to Settings"
                     ]
                   }
                 ),
@@ -1379,10 +1704,7 @@ Version: 1.0.0`,
                       borderColor: "var(--android-border)"
                     },
                     children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Appearance Mode (Dark / AMOLED / Light)" }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-75 mt-0.5", children: "Follows your Android system night schedule or locks to Dark Slate, battery-saving AMOLED True Black, or Daylight Light Mode." })
-                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Appearance Mode" }),
                       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-2", children: [
                         { id: "system", label: "Follow System" },
                         { id: "dark", label: "Dark Mode" },
@@ -1417,8 +1739,8 @@ Version: 1.0.0`,
                       borderColor: "var(--android-border)"
                     },
                     children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Android Interface Mode" }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Interface Layout" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 sm:grid-cols-3 gap-2", children: [
                         /* @__PURE__ */ jsxRuntimeExports.jsxs(
                           "button",
                           {
@@ -1429,8 +1751,8 @@ Version: 1.0.0`,
                               borderColor: androidUiStyle === "material-hub" ? "var(--android-accent)" : "var(--android-border)"
                             },
                             children: [
-                              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-bold", children: "Material 3 Gaming Hub (Default)" }),
-                              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] opacity-75", children: "Steam Mobile & Daijisho touch-first layout" })
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-bold", children: "Tablet / Phone Hub" }),
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] opacity-75", children: "Touch & split-pane view" })
                             ]
                           }
                         ),
@@ -1444,8 +1766,23 @@ Version: 1.0.0`,
                               borderColor: androidUiStyle === "console-launcher" ? "var(--android-accent)" : "var(--android-border)"
                             },
                             children: [
-                              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-bold", children: "Console Launcher Mode" }),
-                              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] opacity-75", children: "ES-DE & Pegasus carousel for handhelds & gamepads" })
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-bold", children: "Console Launcher" }),
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] opacity-75", children: "Gamepad carousel mode" })
+                            ]
+                          }
+                        ),
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                          "button",
+                          {
+                            onClick: () => onChangeShellExperience("desktop"),
+                            className: "min-h-[48px] px-3.5 py-2.5 rounded-xl border text-left",
+                            style: {
+                              backgroundColor: "transparent",
+                              borderColor: "var(--android-border)"
+                            },
+                            children: [
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-bold", children: "Full Desktop UI" }),
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[11px] opacity-75", children: "Classic multi-column Playnite layout" })
                             ]
                           }
                         )
@@ -1463,10 +1800,7 @@ Version: 1.0.0`,
                     },
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-2", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Playnite .pthm Theme Adapter" }),
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs opacity-75 mt-0.5", children: "Choose how desktop Playnite `.pthm` (`Constants.xaml`) palettes adapt to Android without breaking mobile touch ergonomics." })
-                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Playnite Themes (.pthm)" }),
                         /* @__PURE__ */ jsxRuntimeExports.jsx(
                           "button",
                           {
@@ -1504,7 +1838,7 @@ Version: 1.0.0`,
                         {
                           id: "native-material3",
                           title: "Native Material 3",
-                          desc: "Ignore .pthm on Android (keep for Linux)"
+                          desc: "Standard Material 3 colors"
                         }
                       ].map((mode) => {
                         const active = themeAdaptationMode === mode.id;
@@ -1532,12 +1866,11 @@ Version: 1.0.0`,
                           style: { borderColor: "var(--android-border)", backgroundColor: "var(--android-surface-2)" },
                           children: [
                             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-xs", children: [
-                              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold", children: "Automatic WCAG Contrast Guard" }),
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold", children: "Automatic Contrast Guard" }),
                               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "opacity-75 font-mono-tabular mt-0.5", children: [
-                                "Live Accent Contrast: ",
+                                "Accent Contrast: ",
                                 themeTokens.contrastRatioAccentOnSurface,
-                                ":1",
-                                themeTokens.contrastGuardAdjusted ? " (Auto-adjusted for legibility)" : " (Native AA Pass)"
+                                ":1"
                               ] })
                             ] }),
                             /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -1553,7 +1886,7 @@ Version: 1.0.0`,
                         }
                       ),
                       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5 pt-1", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold opacity-80", children: "Active .pthm Theme" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold opacity-80", children: "Installed Themes" }),
                         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2", children: themeAddons.map((t) => {
                           const isActive = activeThemeId === t.id || !activeThemeId && t.enabled;
                           return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -1607,7 +1940,7 @@ Version: 1.0.0`,
                     className: "min-h-[40px] px-2.5 -ml-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1",
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "w-4 h-4" }),
-                      "Back to More"
+                      "Back to Settings"
                     ]
                   }
                 ),
@@ -1641,7 +1974,7 @@ Version: 1.0.0`,
                     },
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Breakdown by Storefront / Library" }),
-                      Object.entries(
+                      games.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-70", children: "No games in library yet." }) : Object.entries(
                         (games as any[]).reduce((acc: Record<string, number>, g: any) => {
                           acc[g.library] = (acc[g.library] || 0) + 1;
                           return acc;
@@ -1674,7 +2007,7 @@ Version: 1.0.0`,
                     className: "min-h-[40px] px-2.5 -ml-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1",
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "w-4 h-4" }),
-                      "Back to More"
+                      "Back to Settings"
                     ]
                   }
                 ),
@@ -1687,36 +2020,34 @@ Version: 1.0.0`,
                       borderColor: "var(--android-border)"
                     },
                     children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Bluetooth & Handheld Controller Status" }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-80", children: controllerInfo.connected ? `Connected: ${controllerInfo.name} (${controllerInfo.buttonCount} buttons) · Last input: ${controllerInfo.lastAction || "Press any button"}` : "No gamepad detected yet. Pair an Xbox, DualSense, Switch Pro, 8BitDo, or Android handheld controller and press any button." })
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Controller Status" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-80", children: controllerInfo.connected ? `Connected: ${controllerInfo.name} (${controllerInfo.buttonCount} buttons) · Last input: ${controllerInfo.lastAction || "Press any button"}` : "No gamepad detected. Pair a Bluetooth or USB controller (Xbox, DualSense, Switch Pro, 8BitDo, Backbone) and press any button." })
                     ]
                   }
                 ),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs(
                   "div",
                   {
-                    className: "p-4 rounded-2xl border space-y-2.5",
+                    className: "p-4 rounded-2xl border space-y-2",
                     style: {
                       backgroundColor: "var(--android-surface-1)",
                       borderColor: "var(--android-border)"
                     },
                     children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Google Play 2026 Baseline Standards" }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2 text-xs", children: [
-                        ["Target & Compile SDK", "Android 16 (API 36) — Late-2026 Play Mandate"],
-                        ["Minimum SDK", "Android 10 (API 29) — Midrange+ Phones & Tablets (5–7 yrs)"],
-                        ["16 KB Memory Page Size", "Enabled (AGP 8.7+, uncompressed 16 KB ELF alignment)"],
-                        ["Large Screen & Foldable", "Resizeable Activity · Phone Bottom Nav · Tablet Rail + Dual Pane"],
-                        ["Edge-to-Edge & Predictive Back", "Safe-area insets + Android 15/16 OnBackInvokedCallback"],
-                        ["Storage & Privacy", "Scoped Storage (SAF) · Offline ML Kit OCR · Least-Privilege Drive"]
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Gamepad Shortcuts" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs", children: [
+                        ["A / Cross", "Select or Launch Game"],
+                        ["B / Circle", "Back / Close Sheet"],
+                        ["Y / Triangle", "Switch to Console Launcher Mode"],
+                        ["L1 / R1", "Previous / Next Navigation Section"]
                       ].map(([k, v]) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
                         "div",
                         {
-                          className: "flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-1.5 border-b last:border-0",
-                          style: { borderColor: "var(--android-border)" },
+                          className: "flex items-center justify-between gap-2 p-2.5 rounded-xl border",
+                          style: { borderColor: "var(--android-border)", backgroundColor: "var(--android-surface-2)" },
                           children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: k }),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "opacity-75 font-mono-tabular text-[11px]", children: v })
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono-tabular font-bold", style: { color: "var(--android-accent)" }, children: k }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "opacity-80", children: v })
                           ]
                         },
                         k
@@ -1732,7 +2063,7 @@ Version: 1.0.0`,
           "nav",
           {
             "aria-label": "Primary Android Navigation",
-            className: "h-[60px] pb-safe border-t grid grid-cols-4 items-center shrink-0",
+            className: "h-[60px] pb-safe border-t grid grid-cols-5 items-center shrink-0",
             style: {
               backgroundColor: "var(--android-surface-1)",
               borderColor: "var(--android-border)"
@@ -1788,6 +2119,7 @@ Version: 1.0.0`,
       ]
     }
   );
+
   const isWideDesktopBrowser = typeof window !== "undefined" && window.innerWidth >= 900 && !isNativeAndroidRuntime();
   if (shellExperience === "android-phone" && isWideDesktopBrowser) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-screen w-screen bg-[#060912] flex items-center justify-center p-4 overflow-hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -1803,3 +2135,4 @@ Version: 1.0.0`,
 
 export { AndroidExperienceShell };
 export default AndroidExperienceShell;
+

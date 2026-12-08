@@ -19,17 +19,24 @@ export type LibraryProvider =
   | 'Steam'
   | 'itch.io'
   | 'Epic Games Launcher'
+  | 'Heroic'
   | 'Heroic (GOG/Epic/Amazon)'
   | 'Lutris'
+  | 'Microsoft Store / Xbox'
   | 'Nintendo eShop'
   | 'Nintendo Store'
   | 'Nintendo Wii Shop'
   | 'Nintendo DSi Shop'
   | 'Flatpak'
+  | 'EmuDeck'
   | 'EmuDeck / RetroArch'
   | 'Waydroid'
   | 'Distrobox'
-  | 'Android (Device)';
+  | 'Android'
+  | 'Android (Device)'
+  | 'Google Play'
+  | 'Physical / OCR'
+  | 'AppImage';
 
 export type BazziteRunnerType =
   | 'Linux Native (ELF / AppImage)'
@@ -38,16 +45,88 @@ export type BazziteRunnerType =
   | 'EmuDeck / Emulator Core'
   | 'Waydroid Android Container'
   | 'Distrobox Container'
-  | 'Android Native Package';
+  | 'Android Native Package'
+  | string;
 
 export type AppearanceMode = 'system' | 'dark' | 'amoled' | 'light';
 export type AndroidUiMode = 'material-hub' | 'console-launcher';
 export type ThemeAdaptationMode = 'full-palette' | 'accent-tint-only' | 'native-material3';
-export type ShellExperienceMode = 'desktop' | 'fullscreen' | 'android';
+export type ShellExperienceMode = 'desktop' | 'fullscreen' | 'android' | 'android-phone' | 'android-tablet';
 
 export type SyncBackendType = 'google-drive' | 'nextcloud' | 'linux-desktop';
 export type SyncTriggerMode = 'prompt' | 'always' | 'interval' | 'never';
 export type SyncDirection = 'bidirectional' | 'push' | 'pull';
+
+/**
+ * Cross-Play & Storefront Ecosystem Compatibility Intelligence Contracts
+ */
+export type CrossPlaySupportTier =
+  | 'full-ecosystem'
+  | 'storefront-split'
+  | 'os-anticheat-restricted'
+  | 'cross-progression-only'
+  | 'same-store-only'
+  | 'single-player';
+
+export type CrossPlaySetupComplexity =
+  | 'plug-and-play'
+  | 'account-link-required'
+  | 'beta-branch-or-flag-required'
+  | 'storefront-switch-required';
+
+export interface CrossPlayPool {
+  id: string;
+  poolName: string;
+  includedPlatforms: string[];
+  excludedPlatforms: string[];
+  compatibleStorefronts: string[];
+  linuxProtonStatus: 'supported' | 'blocked-storefront' | 'blocked-anticheat' | 'cloud-only';
+  notes: string;
+}
+
+export interface CompatibleVersionPointer {
+  targetScenario: string;
+  targetPartnerPlatforms: string[];
+  recommendedStorefront: string;
+  recommendedOSOrRunner: string;
+  whyCurrentVersionFails?: string;
+  storeUrl?: string;
+  saveTransferNote?: string;
+}
+
+export interface CrossPlaySpecialRequirement {
+  complexity: CrossPlaySetupComplexity;
+  isSimple: boolean;
+  headline: string;
+  betaBranchName?: string;
+  requiredLaunchFlags?: string;
+  requiredAccountOrService?: string;
+  stepByStepGuide: string[];
+}
+
+export interface CrossPlayProfile {
+  tier: CrossPlaySupportTier;
+  tierLabel: string;
+  summaryHeadline: string;
+  warningBanner?: string;
+  pools: CrossPlayPool[];
+  versionPointers: CompatibleVersionPointer[];
+  specialRequirements: CrossPlaySpecialRequirement;
+  crossProgression: {
+    supported: boolean;
+    method: string;
+    supportedPlatforms: string[];
+    notes: string;
+  };
+  linuxAntiCheat: {
+    status: 'native-or-proton-ready' | 'storefront-uwp-limited' | 'anticheat-blocked' | 'not-applicable';
+    antiCheatEngine?: string;
+    workaround: string;
+  };
+  sources: string[];
+  pcGamingWikiUrl?: string;
+  lastVerified: string;
+}
 
 export interface PlayniteThemePalette {
   mainColorDark: string;
@@ -67,6 +146,9 @@ export interface BazziteGameConfig {
   protonVersion?: string;
   umuGameId?: string;
   prefixPath?: string;
+  winePrefix?: string;
+  executablePath?: string;
+  launchArgs?: string;
   protonDbTier?: 'Native' | 'Platinum' | 'Gold' | 'Silver';
   gamescope: {
     enabled: boolean;
@@ -74,23 +156,32 @@ export interface BazziteGameConfig {
     outputHeight: number;
     internalWidth?: number;
     internalHeight?: number;
-    refreshRate: number;
+    refreshRate?: number;
     hdrEnabled: boolean;
-    vrrEnabled: boolean;
-    upscaler: 'none' | 'fsr' | 'nis' | 'integer';
+    vrrEnabled?: boolean;
+    upscaler: 'none' | 'fsr' | 'nis' | 'integer' | 'pixel' | 'linear' | string;
+    fsrSharpness?: number;
     frameLimit?: number;
+    fpsLimit?: number | null;
   };
   performance: {
-    mangoHud: boolean;
-    gamemode: boolean;
-    vkBasalt: boolean;
-    dlssOrFsr3Fg: boolean;
-    customEnvVars: string;
+    mangoHud?: boolean;
+    mangohudEnabled?: boolean;
+    mangohudPreset?: string;
+    gamemode?: boolean;
+    gamemodeEnabled?: boolean;
+    dxvkAsync?: boolean;
+    vkBasalt?: boolean;
+    dlssOrFsr3Fg?: boolean;
+    customEnvVars?: string;
+    envVars?: string;
   };
   controller: {
     steamInputProfile: string;
-    gyroToMouse: boolean;
-    backPaddlesMapped: boolean;
+    gyroToMouse?: boolean;
+    backPaddlesMapped?: boolean;
+    deckyTdpLimitWatts?: number | null;
+    protonDbTier?: 'Native' | 'Platinum' | 'Gold' | 'Silver' | string;
   };
 }
 
@@ -101,6 +192,7 @@ export interface GameAddonData {
   achievementsTotal?: number;
   hltbMainHours?: number;
   hltbCompletionistHours?: number;
+  ludusaviBackedUp?: boolean;
   ludusaviBackupStatus?: 'Backed Up' | 'Pending' | 'Not Configured';
   ludusaviLastBackup?: string;
   ludusaviSavePath?: string;
@@ -115,19 +207,29 @@ export interface GameLink {
   url: string;
 }
 
+export interface OwnedPlatformCopy {
+  library: string;
+  platform: string;
+  isInstalled: boolean;
+  runnerType: string;
+  installDirectory?: string;
+}
+
 export interface Game {
   id: string;
   name: string;
   canonicalTitle?: string;
-  library: LibraryProvider;
+  library: string;
   isInstalled: boolean;
   playtime: number; // seconds
   playCount: number;
   lastActivity: string | null;
   releaseDate: string;
-  addedDate: string;
+  added?: string;
+  addedDate?: string;
   updatedAt?: string;
-  completionStatus: CompletionStatus;
+  lastModifiedAt?: string;
+  completionStatus: CompletionStatus | string;
   userScore: number | null;
   criticScore: number | null;
   communityScore: number | null;
@@ -138,9 +240,12 @@ export interface Game {
   tags: string[];
   features: string[];
   platforms: string[];
-  series?: string;
+  additionalOwnedCopies?: OwnedPlatformCopy[];
+  series?: string | string[];
   ageRating?: string;
+  ageRatings?: string[];
   region?: string;
+  regions?: string[];
   source?: string;
   version?: string;
   installDirectory?: string;
@@ -152,16 +257,21 @@ export interface Game {
   hidden: boolean;
   coverImage: string;
   backgroundImage: string;
+  icon?: string;
   iconUrl?: string;
+  androidPackageName?: string;
   links: GameLink[];
   bazziteConfig: BazziteGameConfig;
   addonData?: GameAddonData;
+  crossPlayProfile?: CrossPlayProfile;
+  isLaunching?: boolean;
+  isInstalling?: boolean;
 }
 
 export interface FilterPreset {
   id: string;
   name: string;
-  icon: string;
+  icon?: string;
   library?: LibraryProvider | 'All';
   installedOnly?: boolean;
   favoritesOnly?: boolean;
@@ -169,6 +279,10 @@ export interface FilterPreset {
   runnerType?: BazziteRunnerType | 'All';
   platformFilter?: string;
   searchQuery?: string;
+  settings?: Record<string, any>;
+  grouping?: string;
+  sorting?: string;
+  sortAsc?: boolean;
 }
 
 export interface EmulatorProfile {
@@ -183,11 +297,16 @@ export interface EmulatorProfile {
 export interface EmulatorConfig {
   id: string;
   name: string;
+  builtInId?: string;
   installDir: string;
+  executable?: string;
+  arguments?: string;
+  supportedPlatforms?: string[];
+  imageExtensions?: string[];
   flatpakAppId?: string;
   androidPackageName?: string;
-  profiles: EmulatorProfile[];
-  autoScanPath: string;
+  profiles?: EmulatorProfile[];
+  autoScanPath?: string;
 }
 
 export interface AddonItem {
@@ -195,8 +314,11 @@ export interface AddonItem {
   name: string;
   author: string;
   version: string;
-  type: 'LibraryPlugin' | 'GenericPlugin' | 'MetadataProvider' | 'DesktopTheme' | 'FullscreenTheme';
-  packageFormat: '.pext' | '.pthm';
+  sdkVersion?: string;
+  runtimeBridge?: string;
+  linuxPath?: string;
+  type: 'LibraryPlugin' | 'GenericPlugin' | 'MetadataProvider' | 'DesktopTheme' | 'FullscreenTheme' | string;
+  packageFormat: '.pext' | '.pthm' | string;
   description: string;
   extensionYaml: string;
   installed: boolean;
@@ -209,17 +331,19 @@ export interface AddonItem {
 export interface NotificationMessage {
   id: string;
   text: string;
-  type: 'Info' | 'Error' | 'Update';
+  type: 'Info' | 'Error' | 'Update' | string;
   timestamp: string;
   actionLabel?: string;
 }
 
 export interface SyncSettingsPayload {
-  appearanceMode: AppearanceMode;
-  androidUiMode: AndroidUiMode;
-  themeAdaptationMode: ThemeAdaptationMode;
+  appearanceMode: AppearanceMode | string;
+  androidUiMode?: AndroidUiMode | string;
+  androidUiStyle?: string;
+  themeAdaptationMode: ThemeAdaptationMode | string;
   enforceContrastGuard: boolean;
-  activeThemeId: string;
+  activeThemeId: string | null;
+  activeThemePalette?: PlayniteThemePalette;
 }
 
 export interface SyncRevisionManifest {

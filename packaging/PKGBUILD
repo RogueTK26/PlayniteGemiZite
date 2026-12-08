@@ -1,0 +1,24 @@
+# Maintainer: PlayniteGemiZite Community <https://github.com/RogueTK26/PlayniteGemiZite>
+pkgname=playnite-gemizite
+pkgver=10.90.1
+pkgrel=1
+pkgdesc="Unified Linux, Bazzite, ChromeOS, macOS & Android Game Library Manager with Cross-Play Storefront Intelligence"
+arch=('any')
+url="https://github.com/RogueTK26/PlayniteGemiZite"
+license=('MIT')
+depends=('python' 'xdg-utils')
+optdepends=(
+  'flatpak: Launch and discover Flatpak games'
+  'gamescope: Micro-compositor HDR10 and FSR upscaling'
+  'gamemode: Feral Interactive CPU governor optimization'
+  'mangohud: Vulkan/OpenGL performance HUD overlay'
+)
+source=("PlayniteGemiZite-${pkgver}-Linux-x86_64-Portable.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  install -dm755 "${pkgdir}/usr/bin"
+  install -dm755 "${pkgdir}/usr/share/playnite-gemizite"
+  install -dm755 "${pkgdir}/usr/share/applications"
+  cp -a "${srcdir}/PlayniteGemiZite-${pkgver}-Linux-x86_64-Portable/usr/"* "${pkgdir}/usr/"
+}

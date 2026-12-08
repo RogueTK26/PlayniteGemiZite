@@ -1,7 +1,8 @@
 import * as reactExports from 'react';
 import * as jsxRuntimeExports from 'react/jsx-runtime';
-import { Copy, Download, Filter, Image, Layers, Library, Play, Plus, Sparkles, Terminal, Trash2, X } from 'lucide-react';
+import { Copy, Download, Filter, Globe, Image, Layers, Library, Play, Plus, RefreshCw, Sparkles, Terminal, Trash2, X } from 'lucide-react';
 import { buildBazziteLaunchCommand, buildDesktopFileEntry, buildSteamShortcutsVdfPreview } from '../utils/bazziteCommand';
+import { resolveGameCrossPlayProfile, fetchLiveCrossPlayIntelFromPCGamingWiki } from '../utils/crossPlayEngine';
 
 const COMPLETION_STATUSES$1 = [
   "Not Played",
@@ -15,6 +16,7 @@ const COMPLETION_STATUSES$1 = [
 ];
 const LIBRARIES = [
   "Steam",
+  "Microsoft Store / Xbox",
   "itch.io",
   "Epic Games Launcher",
   "Heroic",
@@ -50,6 +52,20 @@ const PROTON_VERSIONS = [
   "Waydroid LineageOS 20"
 ];
 const PROTONDB_TIERS = ["Native", "Platinum", "Gold", "Silver"];
+const CROSSPLAY_TIERS = [
+  { id: "full-ecosystem", label: "Full Multi-Platform Cross-Play" },
+  { id: "storefront-split", label: "Storefront-Locked Cross-Play (e.g. MS Store vs Steam)" },
+  { id: "os-anticheat-restricted", label: "Cross-Play With OS / Anti-Cheat Restrictions" },
+  { id: "cross-progression-only", label: "Cross-Platform Save & Progression Portability" },
+  { id: "same-store-only", label: "Same-Ecosystem Cross-OS Netplay" },
+  { id: "single-player", label: "Single-Player / Single-Platform" }
+];
+const SETUP_COMPLEXITIES = [
+  { id: "plug-and-play", label: "Simple (Plug-and-Play Out of the Box)" },
+  { id: "account-link-required", label: "Simple Account Link / In-Game Friend Code" },
+  { id: "beta-branch-or-flag-required", label: "Special Setup: Beta Branch Opt-In or Launch Flags Required" },
+  { id: "storefront-switch-required", label: "Special Edition Required: Must Use Specific Storefront / Cloud Version" }
+];
 const GameEditModal = ({ game, onClose, onSave }) => {
   var _a;
   const isNew = !game;
@@ -137,6 +153,10 @@ const GameEditModal = ({ game, onClose, onSave }) => {
       }
     }
   );
+  const resolvedCrossPlay = reactExports.useMemo(
+    () => resolveGameCrossPlayProfile(formData),
+    [formData]
+  );
   const [genresText, setGenresText] = reactExports.useState(formData.genres.join(", "));
   const [developersText, setDevelopersText] = reactExports.useState(formData.developers.join(", "));
   const [publishersText, setPublishersText] = reactExports.useState(formData.publishers.join(", "));
@@ -146,21 +166,22 @@ const GameEditModal = ({ game, onClose, onSave }) => {
   const splitCsv = (val) => val.split(",").map((s) => s.trim()).filter(Boolean);
   const handleDownloadMetadata = () => {
     setMetadataFetching(true);
-    setTimeout(() => {
-      const title = formData.name.trim() || "Hades II (Bazzite Proton-GE)";
+    const title = formData.name.trim() || "Hades II (Bazzite Proton-GE)";
+    fetchLiveCrossPlayIntelFromPCGamingWiki({ ...formData, name: title }).then((res) => {
       setFormData((prev) => ({
         ...prev,
         name: title,
         canonicalTitle: title,
         criticScore: prev.criticScore ?? 94,
         communityScore: prev.communityScore ?? 96,
-        description: `<p><strong>${title}</strong> — Metadata synchronized via Playnite IGDB & ProtonDB Linux Provider. Verified Platinum compatibility under GE-Proton9-20 and Gamescope Wayland compositor.</p>`
+        crossPlayProfile: res.profile,
+        description: `<p><strong>${title}</strong> — Metadata synchronized via Playnite IGDB, PCGamingWiki Crossplay Cargo API & ProtonDB Linux Provider. Verified Platinum compatibility under GE-Proton9-20 and Gamescope Wayland compositor.</p>`
       }));
       if (!genresText.trim()) setGenresText("Action, Roguelike");
       if (!developersText.trim()) setDevelopersText("Supergiant Games");
       if (!publishersText.trim()) setPublishersText("Supergiant Games");
       setMetadataFetching(false);
-    }, 400);
+    });
   };
   const handleAddOwnedCopy = () => {
     const nextCopy = {
@@ -212,6 +233,7 @@ const GameEditModal = ({ game, onClose, onSave }) => {
         id: "MultiPlatform",
         label: `Multi-Platform Ownership (${1 + (((_a = formData.additionalOwnedCopies) == null ? void 0 : _a.length) || 0)})`
       },
+      { id: "CrossPlay", label: "Cross-Play & Storefront Pools" },
       { id: "Media", label: "Media & Artwork" },
       { id: "Links", label: "Links" }
     ].map((tab) => /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -914,6 +936,183 @@ const GameEditModal = ({ game, onClose, onSave }) => {
           },
           idx
         ))
+      ] }),
+      activeTab === "CrossPlay" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 border border-[#3e6184] bg-[#0D1225] p-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "font-semibold text-[#55CDFF] flex items-center gap-1.5", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Cross-Play, Storefront Ecosystem & Setup Complexity Intelligence" })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[#a3a3a3] mt-0.5", children: [
+              "Sources: ",
+              resolvedCrossPlay.sources.join(" · "),
+              " (Last verified ",
+              resolvedCrossPlay.lastVerified,
+              ")"
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: handleDownloadMetadata,
+              className: "flex items-center gap-1.5 border border-[#55CDFF] bg-[#2C3A67] px-3 py-1.5 font-semibold text-white hover:bg-[#247BA0] whitespace-nowrap shrink-0",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Query Live PCGamingWiki Cargo API" })
+              ]
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-[#a3a3a3] mb-1", children: "Cross-Play Support Tier" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "select",
+              {
+                value: resolvedCrossPlay.tier,
+                onChange: (e) => setFormData({
+                  ...formData,
+                  crossPlayProfile: {
+                    ...resolvedCrossPlay,
+                    tier: e.target.value as any
+                  }
+                }),
+                className: "w-full border border-[#3e6184] bg-[#0a0e1e] px-2.5 py-1.5 text-[#f2f2f2]",
+                children: CROSSPLAY_TIERS.map((t) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: t.id, children: t.label }, t.id))
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-[#a3a3a3] mb-1", children: "Cross-Play Setup Complexity (Simple vs. Special Steps)" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "select",
+              {
+                value: resolvedCrossPlay.specialRequirements.complexity,
+                onChange: (e) => setFormData({
+                  ...formData,
+                  crossPlayProfile: {
+                    ...resolvedCrossPlay,
+                    specialRequirements: {
+                      ...resolvedCrossPlay.specialRequirements,
+                      complexity: e.target.value as any,
+                      isSimple: e.target.value === "plug-and-play" || e.target.value === "account-link-required"
+                    }
+                  }
+                }),
+                className: "w-full border border-[#3e6184] bg-[#0a0e1e] px-2.5 py-1.5 text-[#f2f2f2]",
+                children: SETUP_COMPLEXITIES.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: c.id, children: c.label }, c.id))
+              }
+            )
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-[#a3a3a3] mb-1", children: "Summary Headline" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "input",
+              {
+                type: "text",
+                value: resolvedCrossPlay.summaryHeadline,
+                onChange: (e) => setFormData({
+                  ...formData,
+                  crossPlayProfile: {
+                    ...resolvedCrossPlay,
+                    summaryHeadline: e.target.value
+                  }
+                }),
+                className: "w-full border border-[#3e6184] bg-[#0a0e1e] px-2.5 py-1.5 text-[#f2f2f2]"
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-[#a3a3a3] mb-1", children: "Setup Complexity Explanation" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "input",
+              {
+                type: "text",
+                value: resolvedCrossPlay.specialRequirements.headline,
+                onChange: (e) => setFormData({
+                  ...formData,
+                  crossPlayProfile: {
+                    ...resolvedCrossPlay,
+                    specialRequirements: {
+                      ...resolvedCrossPlay.specialRequirements,
+                      headline: e.target.value
+                    }
+                  }
+                }),
+                className: "w-full border border-[#3e6184] bg-[#0a0e1e] px-2.5 py-1.5 text-[#f2f2f2]"
+              }
+            )
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-[#a3a3a3] mb-1", children: "Required Steam Beta Branch (if applicable)" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "input",
+              {
+                type: "text",
+                value: resolvedCrossPlay.specialRequirements.betaBranchName || "",
+                onChange: (e) => setFormData({
+                  ...formData,
+                  crossPlayProfile: {
+                    ...resolvedCrossPlay,
+                    specialRequirements: {
+                      ...resolvedCrossPlay.specialRequirements,
+                      betaBranchName: e.target.value || void 0
+                    }
+                  }
+                }),
+                placeholder: "e.g. experimental, opengl, legacypc, or crossplay-beta",
+                className: "w-full border border-[#3e6184] bg-[#0a0e1e] px-2.5 py-1.5 font-mono text-[#fffca1]"
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-[#a3a3a3] mb-1", children: "Required Launch Flags / Environment Override" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "input",
+              {
+                type: "text",
+                value: resolvedCrossPlay.specialRequirements.requiredLaunchFlags || "",
+                onChange: (e) => setFormData({
+                  ...formData,
+                  crossPlayProfile: {
+                    ...resolvedCrossPlay,
+                    specialRequirements: {
+                      ...resolvedCrossPlay.specialRequirements,
+                      requiredLaunchFlags: e.target.value || void 0
+                    }
+                  }
+                }),
+                placeholder: "e.g. -crossplay PROTON_USE_EAC_LINUX=1",
+                className: "w-full border border-[#3e6184] bg-[#0a0e1e] px-2.5 py-1.5 font-mono text-[#78ffa0]"
+              }
+            )
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-[#a3a3a3] mb-1", children: "Storefront / OS Split Warning Banner (e.g. Steam vs. Xbox Microsoft Store)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "textarea",
+            {
+              rows: 2,
+              value: resolvedCrossPlay.warningBanner || "",
+              onChange: (e) => setFormData({
+                ...formData,
+                crossPlayProfile: {
+                  ...resolvedCrossPlay,
+                  warningBanner: e.target.value || void 0
+                }
+              }),
+              placeholder: "e.g. Steam version only matches with Steam players. To play with Xbox consoles, use the Microsoft Store / PC Game Pass version.",
+              className: "w-full border border-[#3e6184] bg-[#0a0e1e] p-2 text-[#f2f2f2]"
+            }
+          )
+        ] })
       ] }),
       activeTab === "Media" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-4", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [

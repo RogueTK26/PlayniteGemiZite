@@ -46,18 +46,38 @@ PlayniteGemiZite brings the full Playnite 10 Desktop & Fullscreen experience to 
   - Generates real-time `gamescope` (HDR, VRR, FSR/NIS/Integer upscaling, custom internal/output resolutions, frame limits), `umu-run` (`PROTONPATH=GE-Proton9-25`, `GAMEID=umu-...`), `mangohud`, `gamemoderun`, and `ENABLE_VKBASALT=1` launch pipelines, plus `.desktop` and Steam `shortcuts.vdf` exports.
 - **100% `.pext` & `.pthm` Add-On Compatibility**:
   - Built-in parity for **DuplicateHider**, **SuccessStory** (achievements), **HowLongToBeat**, **Ludusavi** (save backup telemetry), and live `.pthm` `Constants.xaml`-to-CSS theme translation.
-- **5 Native GUI Package Formats Built Automatically in GitHub Actions (`.github/workflows/build-flatpak.yml`)**:
-  - `playnite-bazzite.flatpak` (Single-file Flatpak bundle for Bazzite, SteamOS & Atomic desktops)
-  - `PlayniteGemiZite-10.90.1-x86_64.AppImage` (Portable universal AppImage)
-  - `playnite-gemizite_10.90.1_all.deb` (Debian, Ubuntu, Mint, Pop!_OS, Zorin, Elementary, MX)
-  - `playnite-gemizite-10.90.1-1.noarch.rpm` (Fedora, Nobara, openSUSE, Mageia)
-  - `playnite-gemizite-10.90.1-1-any.pkg.tar.zst` (Manjaro, Arch, CachyOS, EndeavourOS, Garuda)
+- **Cross-Play, Storefront Ecosystem & Setup Complexity Intelligence (`src/utils/crossPlayEngine.ts` + `src/components/CrossPlayHubView.tsx`)**:
+  - Powered by a verified cross-play catalog plus live **PCGamingWiki Cargo API**, **ProtonDB**, and **AreWeAntiCheatYet** synchronization.
+  - Highlights **Storefront-Locked Cross-Play Splits** on the same OS (for example, *Monster Hunter Rise: Sunbreak* and *Deep Rock Galactic*, which support Xbox cross-play **only** via the Microsoft Store / PC Game Pass edition while leaving the Steam version in an isolated Steam-only matchmaking pool).
+  - Explains **Cross-Play Setup Complexity** in detail: whether cross-platform play is **Simple (Plug-and-Play)** or requires special actions such as opting into a **Steam Beta Branch** (`experimental`, `opengl`, `legacypc`, `v34_legacy`), passing UMU/Proton launch flags, linking a 3rd-party account, or converting save files.
+  - Includes a dedicated top-level **Cross-Play Hub View** for all owned/synced cross-platform games and exports all cross-play fields across **CSV**, **JSON**, **Markdown**, and **HTML**.
+
+### 📦 All 14 Separate GitHub Actions Build Artifacts & Supported Platforms
+Every package format is uploaded as its own **individual downloadable artifact** in GitHub Actions (`.github/workflows/build-flatpak.yml` & `.github/workflows/build-android-apk.yml`) — never bundled together:
+
+| Artifact Name | File Output | Target OS, Architecture & Ecosystem |
+| :--- | :--- | :--- |
+| `PlayniteGemiZite-10.90.1-Bazzite-Linux-flatpak` | `playnite-bazzite.flatpak` | **Bazzite**, **SteamOS 3**, Fedora Atomic, ChimeraOS, Flathub Linux |
+| `PlayniteGemiZite-10.90.1-x86_64-AppImage` | `PlayniteGemiZite-10.90.1-x86_64.AppImage` | Portable zero-install AppImage for all `x86_64` Linux distributions |
+| `PlayniteGemiZite-10.90.1-Debian-Ubuntu-deb` | `playnite-gemizite_10.90.1_all.deb` | **Debian**, **Ubuntu**, **Linux Mint**, **Pop!_OS**, **Zorin**, **Elementary**, **MX** |
+| `PlayniteGemiZite-10.90.1-ChromeOS-Crostini-Borealis-deb` | `playnite-gemizite_10.90.1_chromeos_all.deb` | **ChromeOS Optimized** (Crostini Sommelier HiDPI, Garcon host browser bridge, Borealis Steam & ARCVM on `x86_64` & `arm64` Chromebooks) |
+| `PlayniteGemiZite-10.90.1-Fedora-openSUSE-rpm` | `playnite-gemizite-10.90.1-1.noarch.rpm` | **Fedora**, **Nobara**, **openSUSE**, **RHEL**, **Mageia** |
+| `PlayniteGemiZite-10.90.1-Arch-Manjaro-pkg-tar-zst` | `playnite-gemizite-10.90.1-1-any.pkg.tar.zst` | **Arch Linux**, **Manjaro**, **CachyOS**, **EndeavourOS**, **Garuda** |
+| `PlayniteGemiZite-10.90.1-Ubuntu-Snap-snap` | `playnite-gemizite_10.90.1_multi.snap` | **Ubuntu Snap Store** (`amd64` & `arm64` strict confinement) |
+| `PlayniteGemiZite-10.90.1-macOS-arm64-AppleSilicon-app` | `PlayniteGemiZite-10.90.1-macOS-arm64-AppleSilicon.app.tar.gz` | **Native macOS Apple Silicon (`arm64` — M1 / M2 / M3 / M4)** `.app` bundle (`LSArchitecturePriority: arm64`, zero Rosetta 2 overhead) |
+| `PlayniteGemiZite-10.90.1-macOS-x86_64-Intel-app` | `PlayniteGemiZite-10.90.1-macOS-x86_64-Intel.app.tar.gz` | **Native macOS Intel (`x86_64`)** `.app` bundle (`LSArchitecturePriority: x86_64`) |
+| `PlayniteGemiZite-10.90.1-Linux-arm64-aarch64-tar-gz` | `PlayniteGemiZite-10.90.1-Linux-arm64-aarch64.tar.gz` | **Native Linux ARM64 (`aarch64`)** (Raspberry Pi 5, Asahi Linux on Apple Silicon, Snapdragon X Elite Linux laptops, ARM handhelds) |
+| `PlayniteGemiZite-10.90.1-Linux-x86_64-Portable-tar-gz` | `PlayniteGemiZite-10.90.1-Linux-x86_64-Portable.tar.gz` | Portable `x86_64` Linux tarball |
+| `PlayniteGemiZite-10.90.1-NixOS-Flake-and-Arch-AUR-PKGBUILD` | `PlayniteGemiZite-10.90.1-NixOS-Flake-and-Arch-AUR-PKGBUILD.tar.gz` | **NixOS Flake (`flake.nix`)** & **Arch User Repository (`PKGBUILD`)** |
+| `PlayniteGemiZite-10.91.0-Android-Universal-apk` | `PlayniteGemiZite-10.91.0-Android-universal.apk` | **Android Universal Sideload APK** (Phones, Tablets, Foldables & Handhelds — API 36 / 16KB) |
+| `PlayniteGemiZite-10.91.0-Android-PlayStore-aab` | `PlayniteGemiZite-10.91.0-Android-PlayStore.aab` | **Google Play Store Android App Bundle (`.aab`)** |
+| **Installable Offline PWA** (`manifest.webmanifest` + `sw.js`) | Built into web bundle (`Install PWA` button) | **iOS / iPadOS**, **ChromeOS**, **macOS**, **Windows**, and **Linux** standalone offline web app |
 
 ---
 
-## 📱 Android Edition (Phones, Tablets & Handhelds — Single Adaptive Universal APK)
+## 📱 Android Edition (Phones, Tablets & Handhelds — Separate Universal `.apk` & Play Store `.aab`)
 
-PlayniteGemiZite includes a full-featured **Android Edition** (`PlayniteGemiZite-10.91.0-Android-universal.apk`) engineered with **Capacitor 9.1 + Native Kotlin (`PlayniteAndroidPlugin.kt`)** that runs as a **single adaptive universal APK** across phones, foldables, tablets, and Android gaming handhelds (Retroid Pocket, AYN Odin, Razer Edge, Logitech G Cloud).
+PlayniteGemiZite includes a full-featured **Android Edition** (`PlayniteGemiZite-10.91.0-Android-universal.apk` and `PlayniteGemiZite-10.91.0-Android-PlayStore.aab`) engineered with **Capacitor 9.1 + Native Kotlin (`PlayniteAndroidPlugin.kt`)** that runs across phones, foldables, tablets, and Android gaming handhelds (Retroid Pocket, AYN Odin, Razer Edge, Logitech G Cloud).
 
 ### Google Play Late-2026 Baseline Compliance
 - **SDK Targets**: `compileSdk = 37`, `targetSdk = 36` (Android 16 — mandatory Google Play baseline effective August 31, 2026), and `minSdk = 29` (Android 10 — supporting midrange+ phones & tablets from the past 5–7 years).

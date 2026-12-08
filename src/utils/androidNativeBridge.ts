@@ -21,58 +21,12 @@ const KNOWN_ANDROID_EMULATORS = [
   { packageName: "com.github.stenzek.duckstation", label: "DuckStation", systems: ["PlayStation 1"] },
   { packageName: "org.yuzu.yuzu_emu", label: "Switch Emulator (Sudachi/Eden)", systems: ["Nintendo Switch"] }
 ];
-async function scanAndroidDeviceApps(includePreviewSamples = false) {
+async function scanAndroidDeviceApps(_includePreviewSamples = false) {
   if (isNativeAndroidRuntime()) {
     const res = await PlayniteAndroid.scanInstalledGames();
     return { isNativeScan: true, apps: res.apps || [] };
   }
-  if (!includePreviewSamples) {
-    return { isNativeScan: false, apps: [] };
-  }
-  return {
-    isNativeScan: false,
-    apps: [
-      {
-        packageName: "com.playdigious.deadcells.mobile",
-        label: "Dead Cells (Android)",
-        isEmulator: false,
-        versionName: "3.3.15"
-      },
-      {
-        packageName: "com.shatteredpixel.shatteredpixeldungeon",
-        label: "Shattered Pixel Dungeon",
-        isEmulator: false,
-        versionName: "2.5.4"
-      },
-      {
-        packageName: "com.chucklefish.stardewvalley",
-        label: "Stardew Valley",
-        isEmulator: false,
-        versionName: "1.6.14"
-      },
-      {
-        packageName: "org.dolphinemu.dolphinemu",
-        label: "Dolphin Emulator",
-        isEmulator: true,
-        emulatorTargetSystems: ["Nintendo Wii", "Nintendo GameCube"],
-        versionName: "2412"
-      },
-      {
-        packageName: "io.github.lime3ds.android",
-        label: "Lime3DS / Azahar",
-        isEmulator: true,
-        emulatorTargetSystems: ["Nintendo 3DS / 2DS", "New Nintendo 3DS / N2DS"],
-        versionName: "2119"
-      },
-      {
-        packageName: "me.magnum.melonds",
-        label: "melonDS (DS / DSi)",
-        isEmulator: true,
-        emulatorTargetSystems: ["Nintendo DSi", "Nintendo DS"],
-        versionName: "1.9.3"
-      }
-    ]
-  };
+  return { isNativeScan: false, apps: [] };
 }
 async function launchAndroidApp(packageName: string, romUri?: string) {
   if (isNativeAndroidRuntime()) {

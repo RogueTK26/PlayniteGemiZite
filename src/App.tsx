@@ -1,6 +1,6 @@
 import React, * as reactExports from 'react';
 import * as jsxRuntimeExports from 'react/jsx-runtime';
-import { ArrowUpDown, Bell, Camera, ChartColumn, Check, Clock, Cloud, Compass, Copy, Cpu, Dices, Download, Ellipsis, ExternalLink, FileCode, Filter, FolderTree, Gamepad2, Info, Layers, LayoutGrid, LayoutList, Library, Moon, Package, PenLine, Play, Plus, Puzzle, RefreshCw, Search, Smartphone, Star, Sun, Table2, Tablet, Terminal, Trash2, Trophy, X } from 'lucide-react';
+import { ArrowUpDown, Bell, Camera, ChartColumn, Check, Clock, Cloud, Compass, Copy, Cpu, Dices, Download, Ellipsis, ExternalLink, FileCode, Filter, FolderTree, Gamepad2, Globe, Info, Layers, LayoutGrid, LayoutList, Library, Moon, Package, PenLine, Play, Plus, Puzzle, RefreshCw, Search, Smartphone, Star, Sun, Table2, Tablet, Terminal, Trash2, Trophy, X } from 'lucide-react';
 import {
   INITIAL_ADDONS,
   INITIAL_EMULATORS,
@@ -11,6 +11,9 @@ import {
 import { formatBytes, formatLastActivity, formatPlaytime, getScoreColorClass } from './utils/formatters';
 import { buildBazziteLaunchCommand, buildDesktopFileEntry, buildSteamShortcutsVdfPreview } from './utils/bazziteCommand';
 import { getAllOwnedCopiesForGame, triggerBrowserDownload } from './utils/libraryExporter';
+import { resolveGameCrossPlayProfile, getCrossPlayTierMeta, getSetupComplexityMeta, isGameCrossPlatformCompatible } from './utils/crossPlayEngine';
+import { CrossPlayHubView, CrossPlayInspectorSection } from './components/CrossPlayHubView';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { GameEditModal } from './components/GameEditModal';
 import { AddonsEmulatorsModal } from './components/AddonsEmulatorsModal';
 import { LibraryDataExportModal } from './components/LibraryDataExportModal';
@@ -38,7 +41,7 @@ import { AndroidExperienceShell } from './components/AndroidExperienceShell';
 import { StatisticsView } from './components/StatisticsView';
 import { FullscreenModeView } from './components/FullscreenModeView';
 
-const STORAGE_KEY_GAMES = "playnite_bazzite_games_v2";
+const STORAGE_KEY_GAMES = "playnite_bazzite_games_v3";
 const STORAGE_KEY_HOST_GAMES = "playnite_bazzite_real_host_games_v1";
 const STORAGE_KEY_EMULATORS = "playnite_bazzite_emulators_v2";
 const STORAGE_KEY_ADDONS = "playnite_bazzite_addons_v2";
@@ -49,17 +52,44 @@ const STORAGE_KEY_THEME_ADAPT = "playnite_gemizite_theme_adapt_v1";
 const STORAGE_KEY_SYNC_POLICY = "playnite_gemizite_sync_policy_v1";
 const STORAGE_KEY_NEXTCLOUD = "playnite_gemizite_nextcloud_v1";
 const STORAGE_KEY_LINUX_PEER = "playnite_gemizite_linux_peer_v1";
+const STORAGE_KEY_SHOULD_SHOW_CROSSPLAY_LABELS = "playnite_gemizite_show_crossplay_labels_v1";
+const LEGACY_DUMMY_GAME_IDS = new Set([
+  "kotor-design-sample",
+  "alan-wake-2-epic-native",
+  "celeste-itch-linux",
+  "cyberpunk-2077-steam",
+  "witcher-3-lutris",
+  "metroid-prime-emudeck",
+  "shattered-pixel-flatpak",
+  "waydroid-deadcells-android",
+  "monster-hunter-rise-sunbreak",
+  "deep-rock-galactic-steam-xbox",
+  "no-mans-sky-universal"
+]);
 function App() {
   const [isRealLinuxHost, setIsRealLinuxHost] = reactExports.useState(false);
-  const [isDemoPreviewMode, setIsDemoPreviewMode] = reactExports.useState(true);
   const [hostHostname, setHostHostname] = reactExports.useState("linux-host");
+  const [showCrossPlayLabels, setShowCrossPlayLabels] = reactExports.useState(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_SHOULD_SHOW_CROSSPLAY_LABELS) === "true";
+    } catch {
+      return false;
+    }
+  });
+  reactExports.useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_SHOULD_SHOW_CROSSPLAY_LABELS, showCrossPlayLabels ? "true" : "false");
+    } catch {
+    }
+  }, [showCrossPlayLabels]);
   const [games, setGames] = reactExports.useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_GAMES);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].bazziteConfig) {
-          return parsed.map((g) => {
+        if (Array.isArray(parsed)) {
+          const cleaned = parsed.filter((g) => g && g.id && !LEGACY_DUMMY_GAME_IDS.has(g.id) && g.bazziteConfig);
+          return cleaned.map((g) => {
             var _a, _b;
             return {
               ...g,
@@ -85,7 +115,6 @@ function App() {
         return;
       }
       setIsRealLinuxHost(true);
-      setIsDemoPreviewMode(false);
       if (data.hostname) {
         setHostHostname(data.hostname);
       }
@@ -96,7 +125,7 @@ function App() {
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) {
-            savedHostGames = parsed;
+            savedHostGames = parsed.filter((g) => g && g.id && !LEGACY_DUMMY_GAME_IDS.has(g.id));
           }
         }
       } catch {
@@ -124,22 +153,6 @@ function App() {
       cancelled = true;
     };
   }, []);
-  const handleToggleDemoVsHostMode = () => {
-    if (isDemoPreviewMode) {
-      setIsDemoPreviewMode(false);
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY_HOST_GAMES);
-        const savedHost = raw ? JSON.parse(raw) : [];
-        setGames(Array.isArray(savedHost) ? savedHost : []);
-      } catch {
-        setGames([]);
-      }
-    } else {
-      setIsDemoPreviewMode(true);
-      setGames(INITIAL_GAMES);
-      setSelectedGameId(INITIAL_GAMES[0].id);
-    }
-  };
   const [emulators, setEmulators] = reactExports.useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_EMULATORS);
@@ -169,11 +182,11 @@ function App() {
   const [notifications, setNotifications] = reactExports.useState(INITIAL_NOTIFICATIONS);
   reactExports.useEffect(() => {
     try {
-      const targetKey = isDemoPreviewMode ? STORAGE_KEY_GAMES : STORAGE_KEY_HOST_GAMES;
+      const targetKey = isRealLinuxHost ? STORAGE_KEY_HOST_GAMES : STORAGE_KEY_GAMES;
       localStorage.setItem(targetKey, JSON.stringify(games));
     } catch {
     }
-  }, [games, isDemoPreviewMode]);
+  }, [games, isRealLinuxHost]);
   reactExports.useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY_EMULATORS, JSON.stringify(emulators));
@@ -188,7 +201,7 @@ function App() {
   }, [addons]);
   const [mainSection, setMainSection] = reactExports.useState("Library");
   const [activeView, setActiveView] = reactExports.useState("Details");
-  const [selectedGameId, setSelectedGameId] = reactExports.useState(INITIAL_GAMES[0].id);
+  const [selectedGameId, setSelectedGameId] = reactExports.useState(() => (games[0] == null ? void 0 : games[0].id) || null);
   const [filterPanelOpen, setFilterPanelOpen] = reactExports.useState(false);
   const [explorerPanelOpen, setExplorerPanelOpen] = reactExports.useState(true);
   const [notificationPanelOpen, setNotificationPanelOpen] = reactExports.useState(false);
@@ -206,13 +219,16 @@ function App() {
     isUninstalledOnly: false,
     favoriteOnly: false,
     multiPlatformOnly: false,
+    crossPlayOnly: false,
     includeHidden: false,
     libraries: [],
     runners: [],
     platforms: [],
     genres: [],
     completionStatuses: [],
-    categories: []
+    categories: [],
+    crossPlayTiers: [],
+    setupComplexities: []
   });
   const [editingGame, setEditingGame] = reactExports.useState(void 0);
   const [addonsModalMode, setAddonsModalMode] = reactExports.useState(null);
@@ -767,11 +783,32 @@ function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   });
   const isFilterActive = reactExports.useMemo(() => {
-    return filters.searchQuery.trim().length > 0 || filters.isInstalledOnly || filters.isUninstalledOnly || filters.favoriteOnly || Boolean(filters.multiPlatformOnly) || filters.includeHidden || filters.libraries.length > 0 || filters.runners.length > 0 || filters.platforms.length > 0 || filters.genres.length > 0 || filters.completionStatuses.length > 0 || selectedExplorerValue !== null;
+    return filters.searchQuery.trim().length > 0 || filters.isInstalledOnly || filters.isUninstalledOnly || filters.favoriteOnly || Boolean(filters.multiPlatformOnly) || Boolean(filters.crossPlayOnly) || filters.includeHidden || filters.libraries.length > 0 || filters.runners.length > 0 || filters.platforms.length > 0 || filters.genres.length > 0 || filters.completionStatuses.length > 0 || (filters.crossPlayTiers && filters.crossPlayTiers.length > 0) || (filters.setupComplexities && filters.setupComplexities.length > 0) || selectedExplorerValue !== null;
   }, [filters, selectedExplorerValue]);
+  const availableCrossPlayTiers = reactExports.useMemo(
+    () => [
+      "Universal Cross-Play",
+      "Storefront-Locked Cross-Play",
+      "OS / Anti-Cheat Caveat",
+      "Cross-Save / Cross-Progression",
+      "Cross-OS Netplay",
+      "Single-Platform"
+    ],
+    []
+  );
+  const availableSetupComplexities = reactExports.useMemo(
+    () => [
+      "Simple Plug-and-Play",
+      "Account / Friend Code",
+      "Beta Branch / Launch Flag Required",
+      "Specific Storefront Required"
+    ],
+    []
+  );
   const availableLibraries = reactExports.useMemo(
     () => [
       "Steam",
+      "Microsoft Store / Xbox Play Anywhere",
       "itch.io",
       "Epic Games Launcher",
       "Heroic",
@@ -851,6 +888,9 @@ function App() {
         case "Series":
           values = g.series;
           break;
+        case "CrossPlayTier":
+          values = [getCrossPlayTierMeta(resolveGameCrossPlayProfile(g, games).tier).shortLabel];
+          break;
       }
       values.forEach((v) => {
         if (v) {
@@ -880,6 +920,18 @@ function App() {
           return false;
         }
       }
+      if (filters.crossPlayOnly && !isGameCrossPlatformCompatible(g, games)) {
+        return false;
+      }
+      const cp = resolveGameCrossPlayProfile(g, games);
+      const cpTierLabel = getCrossPlayTierMeta(cp.tier).shortLabel;
+      const cpComplexityLabel = getSetupComplexityMeta(cp.specialRequirements.complexity).shortLabel;
+      if (filters.crossPlayTiers && filters.crossPlayTiers.length > 0 && !filters.crossPlayTiers.includes(cpTierLabel) && !filters.crossPlayTiers.includes(cp.tier)) {
+        return false;
+      }
+      if (filters.setupComplexities && filters.setupComplexities.length > 0 && !filters.setupComplexities.includes(cpComplexityLabel) && !filters.setupComplexities.includes(cp.specialRequirements.complexity)) {
+        return false;
+      }
       if (filters.searchQuery.trim()) {
         const q = filters.searchQuery.toLowerCase();
         const allCopies = getAllOwnedCopiesForGame(g, games);
@@ -889,7 +941,8 @@ function App() {
         const matchTag = g.tags.some((t) => t.toLowerCase().includes(q));
         const matchRunner = g.bazziteConfig.runnerType.toLowerCase().includes(q);
         const matchCopies = allCopies.some((c) => c.library.toLowerCase().includes(q));
-        if (!matchName && !matchDev && !matchGenre && !matchTag && !matchRunner && !matchCopies) {
+        const matchCrossPlay = cp.tierLabel.toLowerCase().includes(q) || cp.summaryHeadline.toLowerCase().includes(q) || cp.specialRequirements.headline.toLowerCase().includes(q);
+        if (!matchName && !matchDev && !matchGenre && !matchTag && !matchRunner && !matchCopies && !matchCrossPlay) {
           return false;
         }
       }
@@ -963,6 +1016,11 @@ function App() {
               return false;
             }
             break;
+          case "CrossPlayTier":
+            if (cpTierLabel !== selectedExplorerValue && cp.tier !== selectedExplorerValue) {
+              return false;
+            }
+            break;
         }
       }
       return true;
@@ -1026,6 +1084,9 @@ function App() {
         case "InstallationStatus":
           keys = [g.isInstalled ? "Installed" : "Not Installed"];
           break;
+        case "CrossPlayTier":
+          keys = [getCrossPlayTierMeta(resolveGameCrossPlayProfile(g, games).tier).shortLabel];
+          break;
       }
       keys.forEach((k) => {
         const list = map.get(k) || [];
@@ -1034,7 +1095,7 @@ function App() {
       });
     });
     return Array.from(map.entries()).map(([groupName, items]) => ({ groupName, items })).sort((a, b) => a.groupName.localeCompare(b.groupName));
-  }, [filteredGames, groupBy]);
+  }, [filteredGames, groupBy, games]);
   const selectedGame = reactExports.useMemo(() => {
     return games.find((g) => g.id === selectedGameId) || filteredGames[0] || games[0] || null;
   }, [games, filteredGames, selectedGameId]);
@@ -1047,11 +1108,14 @@ function App() {
       isUninstalledOnly: preset.settings.isUninstalledOnly ?? false,
       favoriteOnly: preset.settings.favoriteOnly ?? false,
       multiPlatformOnly: preset.settings.multiPlatformOnly ?? false,
+      crossPlayOnly: preset.settings.crossPlayOnly ?? false,
       libraries: preset.settings.libraries ?? [],
       runners: preset.settings.runners ?? [],
       platforms: preset.settings.platforms ?? [],
       genres: preset.settings.genres ?? [],
-      completionStatuses: preset.settings.completionStatuses ?? []
+      completionStatuses: preset.settings.completionStatuses ?? [],
+      crossPlayTiers: preset.settings.crossPlayTiers ?? [],
+      setupComplexities: preset.settings.setupComplexities ?? []
     }));
     if (preset.grouping) {
       setGroupBy(preset.grouping);
@@ -1072,13 +1136,16 @@ function App() {
       isUninstalledOnly: false,
       favoriteOnly: false,
       multiPlatformOnly: false,
+      crossPlayOnly: false,
       includeHidden: false,
       libraries: [],
       runners: [],
       platforms: [],
       genres: [],
       completionStatuses: [],
-      categories: []
+      categories: [],
+      crossPlayTiers: [],
+      setupComplexities: []
     });
   };
   const handlePlayOrInstall = (game) => {
@@ -1226,7 +1293,6 @@ function App() {
     fetch("/api/host-library").then((res) => res.ok ? res.json() : null).then((data) => {
       if (data && data.isRealLinuxHost && Array.isArray(data.games)) {
         setIsRealLinuxHost(true);
-        setIsDemoPreviewMode(false);
         setGames((prev) => {
           const map = /* @__PURE__ */ new Map();
           prev.forEach((g) => map.set(g.id, g));
@@ -1257,7 +1323,7 @@ function App() {
       setNotifications((prev) => [
         {
           id: `notif-${Date.now()}`,
-          text: `Bazzite Library Update finished (${games.length} titles synchronized across Steam, itch.io, Native Epic Launcher, Heroic, Lutris, EmuDeck, Flatpak, and Waydroid).`,
+          text: `Library scan finished (${games.length} titles synchronized across Steam, itch.io, Epic, Heroic, Lutris, EmuDeck, Flatpak, and Waydroid).`,
           type: "Info",
           timestamp: "Just now"
         },
@@ -1301,6 +1367,16 @@ function App() {
           onToggleFavorite: handleToggleFavorite,
           onUpdateCompletionStatus: handleUpdateCompletionStatus,
           onEditGame: (g) => setEditingGame(g),
+          onAddGame: () => setEditingGame(null),
+          onDeleteGame: handleDeleteGame,
+          onUpdateLibrary: handleUpdateLibrary,
+          onOpenEmulatorsModal: () => setAddonsModalMode("Emulators"),
+          onOpenExportModal: () => setExportModalOpen(true),
+          showCrossPlayLabels,
+          onToggleShowCrossPlayLabels: () => setShowCrossPlayLabels((prev) => !prev),
+          onUpdateGameCrossPlay: (gameId, profile) => {
+            setGames((prev) => prev.map((g) => g.id === gameId ? { ...g, crossPlayProfile: profile } : g));
+          },
           onOpenNintendoImporter: (prefill) => {
             setNintendoPrefillText(prefill);
             setNintendoModalOpen(true);
@@ -1316,8 +1392,7 @@ function App() {
           onUpdateNextcloudConfig: setNextcloudConfig,
           linuxPeerUrl,
           onUpdateLinuxPeerUrl: setLinuxPeerUrl,
-          onNotify: pushNotification,
-          isDemoPreviewMode
+          onNotify: pushNotification
         }
       ),
       editingGame !== void 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -1326,6 +1401,41 @@ function App() {
           game: editingGame,
           onSave: handleSaveGame,
           onClose: () => setEditingGame(void 0)
+        }
+      ),
+      addonsModalMode && /* @__PURE__ */ jsxRuntimeExports.jsx(
+        AddonsEmulatorsModal,
+        {
+          mode: addonsModalMode,
+          addons,
+          emulators,
+          onToggleAddon: handleToggleAddon,
+          onInstallPextAddon: handleUploadCustomPthmOrPext,
+          onUpdateAddonXaml: (id, constantsXaml, themePalette) => setAddons(
+            (prev) => prev.map((a) => {
+              if (a.id === id) {
+                return { ...a, constantsXaml, themePalette, enabled: true };
+              }
+              if (a.packageFormat === ".pthm") {
+                return { ...a, enabled: false };
+              }
+              return a;
+            })
+          ),
+          onAddEmulator: (emu) => setEmulators((prev) => [...prev, emu]),
+          onImportEmulatedGame: (game) => {
+            setGames((prev) => [game, ...prev]);
+            setSelectedGameId(game.id);
+          },
+          onClose: () => setAddonsModalMode(null)
+        }
+      ),
+      exportModalOpen && /* @__PURE__ */ jsxRuntimeExports.jsx(
+        LibraryDataExportModal,
+        {
+          games,
+          onClose: () => setExportModalOpen(false),
+          onSelectGame: (id) => setSelectedGameId(id)
         }
       ),
       nintendoModalOpen && /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -1623,8 +1733,8 @@ function App() {
   const renderGameOverview = (game, compact = false) => {
     if (!game) {
       return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 flex items-center justify-center p-8 text-sm text-[#a3a3a3]", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-lg border border-[#3e6184] bg-[#151e3d]/90 p-6 space-y-4 text-center", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-base font-bold text-[#f2f2f2]", children: isDemoPreviewMode ? "No Games Match Current Filter" : `Clean Linux Host Library Mode (${hostHostname}) — 0 Demo Games Loaded` }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-[#a3a3a3] leading-relaxed", children: isDemoPreviewMode ? "Clear your active filters or search query to view your games." : "In Real Installed Linux Mode (.flatpak, .AppImage, .deb, .rpm, .pkg.tar.zst), PlayniteGemiZite never pre-loads demo games you do not own. Only games actually discovered on your Linux filesystem (Steam, itch.io, Epic, Heroic, Lutris, Flatpak, EmuDeck) or added manually appear here." }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-base font-bold text-[#f2f2f2]", children: games.length === 0 ? `Your Library Is Empty${isRealLinuxHost ? ` (${hostHostname})` : ""}` : "No Games Match Current Filter" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-[#a3a3a3] leading-relaxed", children: games.length === 0 ? "Scan your installed storefronts (Steam, Epic, GOG, itch.io, Heroic, Lutris, Flatpak, EmuDeck), add a game manually, import emulated ROMs, or sync from backup." : "Clear your active filters or search query to view your games." }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-center gap-2.5 pt-1", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
@@ -1633,7 +1743,7 @@ function App() {
               className: "flex items-center gap-1.5 border border-[#55CDFF] bg-[#2C3A67] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#247BA0]",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Scan Host Linux Storefronts" })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Scan Storefronts" })
               ]
             }
           ),
@@ -1648,12 +1758,26 @@ function App() {
               ]
             }
           ),
-          !isDemoPreviewMode && /* @__PURE__ */ jsxRuntimeExports.jsx(
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
             {
-              onClick: handleToggleDemoVsHostMode,
-              className: "flex items-center gap-1.5 border border-[#fffca1]/70 bg-[#0a0e1e] px-3.5 py-1.5 text-xs font-semibold text-[#fffca1] hover:bg-[#2C3A67]",
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Load 8-Game Live Demo Showcase" })
+              onClick: () => setAddonsModalMode("Emulators"),
+              className: "flex items-center gap-1.5 border border-[#55CDFF]/70 bg-[#0a0e1e] px-3.5 py-1.5 text-xs font-semibold text-[#55CDFF] hover:bg-[#2C3A67]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Cpu, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Import Emulated ROMs" })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              onClick: () => setBackupModalOpen(true),
+              className: "flex items-center gap-1.5 border border-[#55CDFF]/70 bg-[#0a0e1e] px-3.5 py-1.5 text-xs font-semibold text-[#55CDFF] hover:bg-[#2C3A67]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Cloud, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Restore / Sync Library" })
+              ]
             }
           )
         ] })
@@ -1765,6 +1889,19 @@ function App() {
           ) })
         ] }),
         renderBazziteLaunchAndOwnershipSection(game),
+        showCrossPlayLabels && /* @__PURE__ */ jsxRuntimeExports.jsx(
+          CrossPlayInspectorSection,
+          {
+            game,
+            allGames: games,
+            compact,
+            onOpenCrossPlayHub: () => setMainSection("CrossPlayHub"),
+            onUpdateGameCrossPlay: (gameId, profile) => {
+              setGames((prev) => prev.map((g) => g.id === gameId ? { ...g, crossPlayProfile: profile } : g));
+              pushNotification(`Synchronized live PCGamingWiki Cross-Play profile for "${game.name}".`, "Update");
+            }
+          }
+        ),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `grid grid-cols-1 ${compact ? " gap-4" : "md:grid-cols-12 gap-6"}`, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: compact ? "" : "md:col-span-5", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs font-semibold text-[#f2f2f2] pb-1 border-b border-[#662C3A67] mb-2.5", children: "Game Details" }),
@@ -1968,6 +2105,15 @@ function App() {
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               "button",
               {
+                onClick: () => setMainSection("CrossPlayHub"),
+                className: `p-2 transition-colors ${mainSection === "CrossPlayHub" ? "bg-[#2C3A67] text-[#78ffa0]" : "text-[#a3a3a3] hover:text-[#78ffa0]"}`,
+                title: "Cross-Play & Storefront Compatibility Hub (Steam vs. Xbox Play Anywhere, Beta Branches & Pools)",
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-5 w-5" })
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
                 onClick: () => setMainSection("Statistics"),
                 className: `p-2 transition-colors ${mainSection === "Statistics" ? "bg-[#2C3A67] text-[#55CDFF]" : "text-[#a3a3a3] hover:text-[#55CDFF]"}`,
                 title: "Library Statistics",
@@ -2075,6 +2221,18 @@ function App() {
               games,
               onNavigateBack: () => setMainSection("Library"),
               onSelectGame: (id) => setSelectedGameId(id)
+            }
+          ) : mainSection === "CrossPlayHub" ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+            CrossPlayHubView,
+            {
+              games,
+              onNavigateBack: () => setMainSection("Library"),
+              onSelectGame: (id) => setSelectedGameId(id),
+              onPlayOrInstall: handlePlayOrInstall,
+              onOpenExportModal: () => setExportModalOpen(true),
+              onUpdateGameCrossPlay: (gameId, profile) => {
+                setGames((prev) => prev.map((g) => g.id === gameId ? { ...g, crossPlayProfile: profile } : g));
+              }
             }
           ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "h-[52px] shrink-0 border-b border-[#662C3A67] bg-[#0D1225]/85 px-3 flex items-center justify-between gap-2 z-20", children: [
@@ -2334,6 +2492,7 @@ function App() {
                       title: "Grouping Settings",
                       children: [
                         /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "None", className: "bg-[#0D1225]", children: "Don't Group" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "CrossPlayTier", className: "bg-[#0D1225]", children: "Group by Cross-Play Tier" }),
                         /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "Library", className: "bg-[#0D1225]", children: "Group by Library" }),
                         /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "Runner", className: "bg-[#0D1225]", children: "Group by Bazzite Runner" }),
                         /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "CompletionStatus", className: "bg-[#0D1225]", children: "Group by Completion" }),
@@ -2426,13 +2585,16 @@ function App() {
                   /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "h-3.5 w-3.5 text-[#55CDFF] animate-spin" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate max-w-[200px]", children: syncProgress.text })
                 ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
                   "button",
                   {
-                    onClick: handleToggleDemoVsHostMode,
-                    className: `hidden xl:flex items-center gap-1.5 border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${isDemoPreviewMode ? "border-[#fffca1]/80 bg-[#151e3d] text-[#fffca1] hover:bg-[#2C3A67]" : "border-[#78ffa0]/80 bg-[#151e3d] text-[#78ffa0] hover:bg-[#2C3A67]"}`,
-                    title: isDemoPreviewMode ? "Currently showing 8 sample games for live web demoing. Click to preview Clean Installed Host Mode (0 demo games unless owned/installed)." : "Running in Installed Linux Host Mode (only shows real owned/installed games). Click to load the 8-game demo showcase.",
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isDemoPreviewMode ? "Web Demo Preview (8 Sample Games)" : `Installed Host Mode (${games.length} Owned)` })
+                    onClick: () => setShowCrossPlayLabels((prev) => !prev),
+                    className: `flex items-center gap-1.5 border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${showCrossPlayLabels ? "border-[#78ffa0] bg-[#2C3A67] text-[#78ffa0]" : "border-[#2C3A67] bg-[#0a0e1e] text-[#a3a3a3] hover:text-white"}`,
+                    title: "Toggle cross-play, cross-save, and cross-progression labels on game cards and lists (Off by default)",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-3.5 w-3.5" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: `Cross-Play Labels: ${showCrossPlayLabels ? "On" : "Off"}` })
+                    ]
                   }
                 ),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -2440,7 +2602,7 @@ function App() {
                   {
                     onClick: () => setNintendoModalOpen(true),
                     className: "hidden 2xl:flex items-center gap-1.5 border border-[#ff6b6b]/80 bg-[#151e3d] px-2.5 py-1 text-xs font-semibold text-[#ff6b6b] hover:bg-[#2C3A67] transition-colors whitespace-nowrap shrink-0",
-                    title: "Import Nintendo Digital Purchases (Wii/DSi -> Switch 2) via 3 Non-Intrusive Methods (Zero Login Credentials Required)",
+                    title: "Nintendo Library Import",
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(Gamepad2, { className: "h-3.5 w-3.5" }),
                       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Nintendo Import" })
@@ -2474,6 +2636,18 @@ function App() {
                 /* @__PURE__ */ jsxRuntimeExports.jsxs(
                   "button",
                   {
+                    onClick: () => setMainSection("CrossPlayHub"),
+                    className: "flex items-center gap-1.5 border border-[#78ffa0]/80 bg-[#151e3d] px-2.5 py-1 text-xs font-semibold text-[#78ffa0] hover:bg-[#2C3A67] transition-colors whitespace-nowrap shrink-0",
+                    title: "Open Cross-Play & Storefront Compatibility Hub (Steam vs. Xbox Play Anywhere, Beta Branches & Matchmaking Pools)",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-3.5 w-3.5" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Cross-Play Hub" })
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
                     onClick: () => setExportModalOpen(true),
                     className: "hidden xl:flex items-center gap-1.5 border border-[#78ffa0]/80 bg-[#151e3d] px-2.5 py-1 text-xs font-semibold text-[#78ffa0] hover:bg-[#2C3A67] transition-colors whitespace-nowrap shrink-0",
                     title: "Download complete list of game libraries and view multi-platform ownership at a glance",
@@ -2483,6 +2657,7 @@ function App() {
                     ]
                   }
                 ),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(PWAInstallButton, {}),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center border border-[#2C3A67] bg-[#0a0e1e] shrink-0", children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsxs(
                     "button",
@@ -2597,6 +2772,7 @@ function App() {
                     className: "w-full border border-[#3e6184] bg-[#0a0e1e] px-2 py-1 text-xs text-[#f2f2f2] focus:border-[#55CDFF] focus:outline-none",
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "Library", children: "Library Source" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "CrossPlayTier", children: "Cross-Play Tier" }),
                       /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "Runner", children: "Bazzite Runner" }),
                       /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "Platform", children: "Platform" }),
                       /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: "Genre", children: "Genre" }),
@@ -2660,6 +2836,8 @@ function App() {
                         !isCollapsed && grp.items.map((g) => {
                           const isSelected = (selectedGame == null ? void 0 : selectedGame.id) === g.id;
                           const allCopies = getAllOwnedCopiesForGame(g, games);
+                          const cp = resolveGameCrossPlayProfile(g, games);
+                          const cpBadge = getCrossPlayTierMeta(cp.tier);
                           return /* @__PURE__ */ jsxRuntimeExports.jsxs(
                             "button",
                             {
@@ -2683,6 +2861,14 @@ function App() {
                                   /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "truncate", children: g.name }),
                                   isDuplicateHiderEnabled && allCopies.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[10px] text-[#55CDFF] truncate font-normal", children: allCopies.map((c) => c.library).join(" · ") })
                                 ] }),
+                                showCrossPlayLabels && cp.tier !== "single-player" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                  "span",
+                                  {
+                                    className: `text-[9px] font-bold px-1 py-0.5 border shrink-0 ${cpBadge.textColorClass} ${cpBadge.bgColorClass} ${cpBadge.borderColorClass}`,
+                                    title: `${cp.tierLabel} · ${cp.specialRequirements.headline}`,
+                                    children: cpBadge.shortLabel
+                                  }
+                                ),
                                 g.favorite && /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: "h-3 w-3 text-[#fffca1] fill-current shrink-0" })
                               ]
                             },
@@ -2692,8 +2878,8 @@ function App() {
                       ] }, grp.groupName);
                     }),
                     filteredGames.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-6 text-center text-xs text-[#a3a3a3] space-y-2", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: "No games match the current filter criteria." }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: games.length === 0 ? "Your library is empty. Add or scan games to get started." : "No games match the current filter criteria." }),
+                      games.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
                         "button",
                         {
                           onClick: handleClearFilters,
@@ -2726,6 +2912,9 @@ function App() {
                           children: grp.items.map((g) => {
                             const isSelected = (selectedGame == null ? void 0 : selectedGame.id) === g.id;
                             const allCopies = getAllOwnedCopiesForGame(g, games);
+                            const cp = resolveGameCrossPlayProfile(g, games);
+                            const cpBadge = getCrossPlayTierMeta(cp.tier);
+                            const complexityBadge = getSetupComplexityMeta(cp.specialRequirements.complexity);
                             return /* @__PURE__ */ jsxRuntimeExports.jsxs(
                               "div",
                               {
@@ -2744,6 +2933,14 @@ function App() {
                                           e.target.src = "/assets/DesignCover.jpg";
                                         },
                                         className: `h-full w-full object-cover transition-transform duration-200 group-hover:scale-105 ${!g.isInstalled ? "grayscale-[40%] opacity-80" : ""}`
+                                      }
+                                    ),
+                                    showCrossPlayLabels && cp.tier !== "single-player" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                      "div",
+                                      {
+                                        className: `absolute top-1.5 left-1.5 px-1.5 py-0.5 text-[10px] font-bold tracking-tight border backdrop-blur-sm ${cpBadge.textColorClass} ${cpBadge.bgColorClass} ${cpBadge.borderColorClass}`,
+                                        title: `${cp.tierLabel} · ${cp.specialRequirements.headline} — ${cp.summaryHeadline}`,
+                                        children: cpBadge.shortLabel
                                       }
                                     ),
                                     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "absolute inset-0 bg-black/65 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2", children: [
@@ -2778,7 +2975,17 @@ function App() {
                                       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-medium text-[#f2f2f2] truncate", children: g.name }),
                                       g.favorite && /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: "h-3 w-3 text-[#fffca1] fill-current shrink-0" })
                                     ] }),
-                                    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[10px] text-[#55CDFF] truncate", children: allCopies.map((c) => c.library).join(" · ") })
+                                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-1 text-[10px]", children: [
+                                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[#55CDFF] truncate", children: allCopies.map((c) => c.library).join(" · ") }),
+                                      showCrossPlayLabels && cp.tier !== "single-player" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                        "span",
+                                        {
+                                          className: `shrink-0 font-semibold ${complexityBadge.textColorClass}`,
+                                          title: cp.specialRequirements.headline,
+                                          children: complexityBadge.isSimple ? "Plug&Play" : cp.specialRequirements.complexity === "beta-branch-or-flag-required" ? "Beta Branch" : "Store Split"
+                                        }
+                                      )
+                                    ] })
                                   ] })
                                 ]
                               },
@@ -2818,6 +3025,7 @@ function App() {
                   /* @__PURE__ */ jsxRuntimeExports.jsx("thead", { className: "sticky top-0 bg-[#151e3d] border-b border-[#662C3A67] text-[#a3a3a3] select-none z-10", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("tr", { children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "py-2 px-3 font-semibold", children: "Name" }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "py-2 px-3 font-semibold", children: "Owned Platforms (At a Glance)" }),
+                    showCrossPlayLabels && /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "py-2 px-3 font-semibold", children: "Cross-Play & Setup Complexity" }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "py-2 px-3 font-semibold", children: "Bazzite Runner" }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "py-2 px-3 font-semibold", children: "Release Date" }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx("th", { className: "py-2 px-3 font-semibold text-right", children: "Time Played" }),
@@ -2829,6 +3037,9 @@ function App() {
                   /* @__PURE__ */ jsxRuntimeExports.jsx("tbody", { className: "divide-y divide-[#2C3A67]/40", children: filteredGames.map((g) => {
                     const isSelected = (selectedGame == null ? void 0 : selectedGame.id) === g.id;
                     const allCopies = getAllOwnedCopiesForGame(g, games);
+                    const cp = resolveGameCrossPlayProfile(g, games);
+                    const cpBadge = getCrossPlayTierMeta(cp.tier);
+                    const cxBadge = getSetupComplexityMeta(cp.specialRequirements.complexity);
                     return /* @__PURE__ */ jsxRuntimeExports.jsxs(
                       "tr",
                       {
@@ -2858,6 +3069,27 @@ function App() {
                               allCopies.length,
                               "x)"
                             ] })
+                          ] }),
+                          showCrossPlayLabels && /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: "py-2 px-3", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(
+                              "span",
+                              {
+                                className: `font-semibold ${cpBadge.textColorClass}`,
+                                title: cp.summaryHeadline,
+                                children: cpBadge.shortLabel
+                              }
+                            ),
+                            cp.tier !== "single-player" && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                              "span",
+                              {
+                                className: `ml-1.5 text-[11px] ${cxBadge.textColorClass}`,
+                                title: cp.specialRequirements.headline,
+                                children: [
+                                  "· ",
+                                  cxBadge.shortLabel
+                                ]
+                              }
+                            )
                           ] }),
                           /* @__PURE__ */ jsxRuntimeExports.jsxs("td", { className: "py-2 px-3 text-[#a3a3a3]", children: [
                             g.bazziteConfig.runnerType,
@@ -2913,6 +3145,17 @@ function App() {
                       "input",
                       {
                         type: "checkbox",
+                        checked: showCrossPlayLabels,
+                        onChange: (e) => setShowCrossPlayLabels(e.target.checked)
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[#55CDFF] font-semibold", children: "Show Cross-Play / Cross-Save Labels" })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-2 cursor-pointer", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "input",
+                      {
+                        type: "checkbox",
                         checked: filters.isInstalledOnly,
                         onChange: (e) => setFilters({
                           ...filters,
@@ -2956,6 +3199,40 @@ function App() {
                     ),
                     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Include Hidden Games" })
                   ] })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5 border-t border-[#2C3A67] pt-3", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-[#78ffa0]", children: "Cross-Play Support Tier" }),
+                  availableCrossPlayTiers.map((tier) => /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-2 cursor-pointer", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "input",
+                      {
+                        type: "checkbox",
+                        checked: (filters.crossPlayTiers || []).includes(tier),
+                        onChange: () => setFilters({
+                          ...filters,
+                          crossPlayTiers: toggleArrayFilter(filters.crossPlayTiers || [], tier)
+                        })
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: tier })
+                  ] }, tier))
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5 border-t border-[#2C3A67] pt-3", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-[#55CDFF]", children: "Cross-Play Setup Complexity" }),
+                  availableSetupComplexities.map((cx) => /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-2 cursor-pointer", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "input",
+                      {
+                        type: "checkbox",
+                        checked: (filters.setupComplexities || []).includes(cx),
+                        onChange: () => setFilters({
+                          ...filters,
+                          setupComplexities: toggleArrayFilter(filters.setupComplexities || [], cx)
+                        })
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: cx })
+                  ] }, cx))
                 ] }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5 border-t border-[#2C3A67] pt-3", children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-semibold text-[#a3a3a3]", children: "Bazzite Library Source" }),

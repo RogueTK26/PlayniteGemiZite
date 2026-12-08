@@ -85,6 +85,7 @@ def scan_steam_games(home: pathlib.Path) -> list:
         home / ".local/share/Steam",
         home / ".steam/steam",
         home / ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+        home / "Library/Application Support/Steam",  # Native macOS (arm64 & x86_64)
     ]
     seen_appids = set()
     skip_appids = {"228980"}  # Steamworks Common Redistributables
@@ -255,6 +256,7 @@ def scan_heroic_games(home: pathlib.Path) -> list:
     heroic_bases = [
         home / ".config/heroic",
         home / ".var/app/com.heroicgameslauncher.hgl/config/heroic",
+        home / "Library/Application Support/heroic",  # Native macOS (arm64 & x86_64)
     ]
     seen_ids = set()
     for base in heroic_bases:
@@ -496,7 +498,30 @@ def write_sync_backup_file(payload: dict) -> None:
     SYNC_STORE_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
+APP_WEB_ROOT = str(pathlib.Path(__file__).resolve().parent)
+
+
+def resolve_web_root(preferred: str | None = None) -> str:
+    script_dir = str(pathlib.Path(__file__).resolve().parent)
+    candidates = [
+        preferred or "",
+        script_dir,
+        "/app/share/playnite-bazzite",
+        "/app/share/playnite-gemizite",
+        "/usr/share/playnite-gemizite",
+        "/usr/share/playnite-bazzite",
+        os.getcwd(),
+    ]
+    for candidate in candidates:
+        if candidate and os.path.isfile(os.path.join(candidate, "index.html")):
+            return os.path.abspath(candidate)
+    return os.path.abspath(preferred or script_dir)
+
+
 class PlayniteHostHandler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=APP_WEB_ROOT, **kwargs)
+
     def log_message(self, format, *args):
         # Suppress noisy HTTP access logs on desktop launch
         pass
@@ -532,7 +557,10 @@ class PlayniteHostHandler(http.server.SimpleHTTPRequestHandler):
                 {
                     "isRealLinuxHost": True,
                     "hostname": hostname,
+                    "platform": sys.platform,
+                    "arch": os.uname().machine if hasattr(os, "uname") else "unknown",
                     "homeDir": str(pathlib.Path.home()),
+                    "webRoot": APP_WEB_ROOT,
                     "discoveredCount": len(games),
                     "games": games,
                 },
@@ -559,6 +587,15 @@ class PlayniteHostHandler(http.server.SimpleHTTPRequestHandler):
                 return
             self._send_json(200, stored)
             return
+
+        # Serve static assets from APP_WEB_ROOT, with SPA fallback to index.html
+        rel_path = parsed.path.lstrip("/")
+        if not rel_path:
+            self.path = "/index.html"
+        else:
+            disk_target = os.path.join(APP_WEB_ROOT, rel_path)
+            if not os.path.exists(disk_target) and "." not in os.path.basename(rel_path):
+                self.path = "/index.html"
 
         return super().do_GET()
 
@@ -605,11 +642,34 @@ class PlayniteHostHandler(http.server.SimpleHTTPRequestHandler):
 
 
 def main():
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 31745
-    app_root = sys.argv[2] if len(sys.argv) > 2 else os.getcwd()
+    global APP_WEB_ROOT
+    port = int(os.environ.get("PLAYNITE_PORT", "31745"))
+    preferred_root = os.environ.get("PLAYNITE_WEB_ROOT", "")
+
+    args = sys.argv[1:]
+    idx = 0
+    positional = []
+    while idx < len(args):
+        if args[idx] == "--port" and idx + 1 < len(args):
+            port = int(args[idx + 1])
+            idx += 2
+        elif args[idx] == "--web-root" and idx + 1 < len(args):
+            preferred_root = args[idx + 1]
+            idx += 2
+        else:
+            positional.append(args[idx])
+            idx += 1
+
+    if len(positional) >= 1 and positional[0].isdigit():
+        port = int(positional[0])
+    if len(positional) >= 2:
+        preferred_root = positional[1]
+
+    APP_WEB_ROOT = resolve_web_root(preferred_root)
+    os.chdir(APP_WEB_ROOT)
+
     # Default binds to 127.0.0.1 for security; set PLAYNITE_LAN_SYNC=1 to accept home Wi-Fi Android sync
     bind_host = "0.0.0.0" if os.environ.get("PLAYNITE_LAN_SYNC") == "1" else "127.0.0.1"
-    os.chdir(app_root)
 
     socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer((bind_host, port), PlayniteHostHandler) as httpd:

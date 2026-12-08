@@ -1,30 +1,123 @@
 #!/usr/bin/env bash
-# PlayniteGemiZite — Native Linux Desktop & Gamescope Host Launcher
+# ====================================================================================================
+# PlayniteGemiZite — Universal Bazzite Flatpak, AppImage, Snap & Native Linux Package Entrypoint
+# ====================================================================================================
 set -euo pipefail
 
-PORT="${PLAYNITE_PORT:-43210}"
-SHARE_DIR="/usr/share/playnite-gemizite"
-if [ ! -d "$SHARE_DIR" ]; then
-  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  SHARE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-fi
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
+PREFIX_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-python3 "$SHARE_DIR/playnite-host-server.py" --port "$PORT" --web-root "$SHARE_DIR" &
-SERVER_PID=$!
-trap "kill $SERVER_PID 2>/dev/null || true" EXIT
-
-sleep 0.5
-URL="http://127.0.0.1:${PORT}"
-
-for BROWSER in xdg-open flatpak-spawn google-chrome chromium firefox; do
-  if command -v "$BROWSER" >/dev/null 2>&1; then
-    if [ "$BROWSER" = "flatpak-spawn" ]; then
-      flatpak-spawn --host xdg-open "$URL" >/dev/null 2>&1 || true
-    else
-      "$BROWSER" "$URL" >/dev/null 2>&1 &
-    fi
+APP_ROOT=""
+for CANDIDATE in \
+  "${PLAYNITE_WEB_ROOT:-}" \
+  "/app/share/playnite-bazzite" \
+  "/app/share/playnite-gemizite" \
+  "${SNAP:-}/usr/share/playnite-gemizite" \
+  "${SNAP:-}/usr/share/playnite-bazzite" \
+  "$PREFIX_DIR/share/playnite-bazzite" \
+  "$PREFIX_DIR/share/playnite-gemizite" \
+  "/usr/share/playnite-gemizite" \
+  "/usr/share/playnite-bazzite" \
+  "$SCRIPT_DIR"; do
+  if [ -n "$CANDIDATE" ] && [ -f "$CANDIDATE/index.html" ]; then
+    APP_ROOT="$CANDIDATE"
     break
   fi
 done
+
+if [ -z "$APP_ROOT" ]; then
+  echo "PlayniteGemiZite Error: Could not locate web bundle (index.html)." >&2
+  exit 1
+fi
+
+BASE_PORT="${PLAYNITE_PORT:-31745}"
+
+open_ui() {
+  local target_url="$1"
+  if [ -f "/.flatpak-info" ] && command -v flatpak-spawn >/dev/null 2>&1; then
+    flatpak-spawn --host xdg-open "$target_url" >/dev/null 2>&1 &
+    return
+  fi
+  if command -v garcon-url-handler >/dev/null 2>&1; then
+    garcon-url-handler "$target_url" >/dev/null 2>&1 &
+    return
+  fi
+  if command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$target_url" >/dev/null 2>&1 &
+    return
+  fi
+  if command -v gio >/dev/null 2>&1; then
+    gio open "$target_url" >/dev/null 2>&1 &
+    return
+  fi
+}
+
+pkill -f "python3 -m http.server" >/dev/null 2>&1 || true
+if [ -f "/.flatpak-info" ] && command -v flatpak-spawn >/dev/null 2>&1; then
+  flatpak-spawn --host pkill -f "python3 -m http.server 31745" >/dev/null 2>&1 || true
+fi
+
+is_healthy_playnite_server() {
+  local check_port="$1"
+  python3 - "$check_port" <<'PYEOF' >/dev/null 2>&1
+import sys, urllib.request
+port = sys.argv[1]
+with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/host-library", timeout=0.6) as r1:
+    if r1.status != 200:
+        sys.exit(1)
+with urllib.request.urlopen(f"http://127.0.0.1:{port}/index.html", timeout=0.6) as r2:
+    if r2.status != 200:
+        sys.exit(1)
+sys.exit(0)
+PYEOF
+}
+
+is_port_free() {
+  local check_port="$1"
+  python3 - "$check_port" <<'PYEOF' >/dev/null 2>&1
+import socket, sys
+port = int(sys.argv[1])
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+try:
+    s.bind(("127.0.0.1", port))
+    sys.exit(0)
+except OSError:
+    sys.exit(1)
+finally:
+    s.close()
+PYEOF
+}
+
+PORT="$BASE_PORT"
+for CANDIDATE_PORT in "$BASE_PORT" 31746 31747 31748 31749 43210; do
+  if is_healthy_playnite_server "$CANDIDATE_PORT"; then
+    open_ui "http://127.0.0.1:${CANDIDATE_PORT}"
+    exit 0
+  fi
+  if is_port_free "$CANDIDATE_PORT"; then
+    PORT="$CANDIDATE_PORT"
+    break
+  fi
+done
+
+URL="http://127.0.0.1:${PORT}"
+
+if [ -f "$APP_ROOT/playnite-host-server.py" ]; then
+  python3 "$APP_ROOT/playnite-host-server.py" --port "$PORT" --web-root "$APP_ROOT" >/dev/null 2>&1 &
+else
+  python3 -m http.server "$PORT" --directory "$APP_ROOT" --bind 127.0.0.1 >/dev/null 2>&1 &
+fi
+SERVER_PID=$!
+trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  if python3 -c "import urllib.request; r = urllib.request.urlopen('${URL}/index.html', timeout=0.4); assert r.status == 200" >/dev/null 2>&1; then
+    break
+  fi
+  sleep 0.25
+done
+
+open_ui "$URL"
 
 wait "$SERVER_PID"
