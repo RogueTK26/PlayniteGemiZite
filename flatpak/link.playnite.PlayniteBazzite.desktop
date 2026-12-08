@@ -2,7 +2,7 @@
 Name=Playnite (Bazzite & Linux Edition)
 GenericName=Video Game Library Manager
 Comment=Unified game launcher for Steam, itch.io, Native Epic Games Launcher, Heroic, Lutris, Nintendo eShop, Flatpak, EmuDeck, and Waydroid
-Exec=playnite-gemizite %U
+Exec=playnite-bazzite %U
 Icon=link.playnite.PlayniteBazzite
 Terminal=false
 Type=Application

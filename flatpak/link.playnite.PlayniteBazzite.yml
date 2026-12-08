@@ -40,6 +40,7 @@ modules:
       - cp -r dist/* /app/share/playnite-bazzite/
       - install -Dm755 packaging/playnite-host-server.py /app/share/playnite-bazzite/playnite-host-server.py
       - install -Dm755 flatpak/playnite-bazzite-launcher.sh /app/bin/playnite-bazzite
+      - ln -sf playnite-bazzite /app/bin/playnite-gemizite
       - install -Dm644 flatpak/link.playnite.PlayniteBazzite.desktop /app/share/applications/link.playnite.PlayniteBazzite.desktop
       - install -Dm644 flatpak/link.playnite.PlayniteBazzite.metainfo.xml /app/share/metainfo/link.playnite.PlayniteBazzite.metainfo.xml
       - install -Dm644 public/assets/applogo.png /app/share/icons/hicolor/256x256/apps/link.playnite.PlayniteBazzite.png

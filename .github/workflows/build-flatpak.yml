@@ -51,16 +51,39 @@ jobs:
           chmod +x packaging/build-packages.sh packaging/playnite-gemizite-launcher.sh
           ./packaging/build-packages.sh
 
-      - name: Upload All 5 Linux GUI Packages as Workflow Artifacts
+      - name: Upload Bazzite, SteamOS & Flatpak Artifact (.flatpak)
         uses: actions/upload-artifact@v7
         with:
-          name: playnite-gemizite-linux-packages
-          path: |
-            playnite-bazzite.flatpak
-            PlayniteGemiZite-10.90.1-x86_64.AppImage
-            playnite-gemizite_10.90.1_all.deb
-            playnite-gemizite-10.90.1-1.noarch.rpm
-            playnite-gemizite-10.90.1-1-any.pkg.tar.zst
+          name: PlayniteGemiZite-10.90.1-Bazzite-Linux-flatpak
+          path: playnite-bazzite.flatpak
+          if-no-files-found: error
+
+      - name: Upload Portable Universal AppImage Artifact (.AppImage)
+        uses: actions/upload-artifact@v7
+        with:
+          name: PlayniteGemiZite-10.90.1-x86_64-AppImage
+          path: PlayniteGemiZite-10.90.1-x86_64.AppImage
+          if-no-files-found: error
+
+      - name: Upload Debian, Ubuntu, Mint & Pop!_OS Artifact (.deb)
+        uses: actions/upload-artifact@v7
+        with:
+          name: PlayniteGemiZite-10.90.1-Debian-Ubuntu-deb
+          path: playnite-gemizite_10.90.1_all.deb
+          if-no-files-found: error
+
+      - name: Upload Fedora, Nobara & openSUSE Artifact (.rpm)
+        uses: actions/upload-artifact@v7
+        with:
+          name: PlayniteGemiZite-10.90.1-Fedora-openSUSE-rpm
+          path: playnite-gemizite-10.90.1-1.noarch.rpm
+          if-no-files-found: error
+
+      - name: Upload Arch, Manjaro & CachyOS Pacman Artifact (.pkg.tar.zst)
+        uses: actions/upload-artifact@v7
+        with:
+          name: PlayniteGemiZite-10.90.1-Arch-Manjaro-pkg-tar-zst
+          path: playnite-gemizite-10.90.1-1-any.pkg.tar.zst
           if-no-files-found: error
 
       - name: Publish .flatpak, .AppImage, .deb, .rpm, and .pkg.tar.zst to GitHub Releases

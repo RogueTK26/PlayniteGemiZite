@@ -85,10 +85,10 @@ jobs:
           AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)"
           "$AAPT2" dump badging PlayniteGemiZite-10.91.0-Android-universal.apk | grep -E "package:|sdkVersion:|targetSdkVersion:|supports-screens:"
 
-      - name: Upload Adaptive Android APK as Workflow Artifact
+      - name: Upload Adaptive Android APK as Separate Workflow Artifact (.apk)
         uses: actions/upload-artifact@v7
         with:
-          name: playnite-gemizite-android-apk
+          name: PlayniteGemiZite-10.91.0-Android-Universal-apk
           path: PlayniteGemiZite-10.91.0-Android-universal.apk
           if-no-files-found: error
 

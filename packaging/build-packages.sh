@@ -100,6 +100,24 @@ if command -v curl >/dev/null 2>&1; then
   fi
 fi
 
+if [ ! -f "$ROOT_DIR/PlayniteGemiZite-${APP_VERSION}-x86_64.AppImage" ]; then
+  echo "==> Building fallback self-extracting portable AppImage..."
+  PAYLOAD_TAR="$STAGING_DIR/appdir-payload.tar.gz"
+  (cd "$APPDIR" && tar -czf "$PAYLOAD_TAR" .)
+  cat > "$ROOT_DIR/PlayniteGemiZite-${APP_VERSION}-x86_64.AppImage" <<'LAUNCHER_EOF'
+#!/usr/bin/env bash
+set -e
+APPDIR_TMP="$(mktemp -d /tmp/PlayniteGemiZite.AppDir.XXXXXX)"
+trap "rm -rf '$APPDIR_TMP'" EXIT
+ARCHIVE_LINE="$(awk '/^__APPIMAGE_PAYLOAD_BELOW__/ {print NR + 1; exit 0; }' "$0")"
+tail -n +"$ARCHIVE_LINE" "$0" | tar -xz -C "$APPDIR_TMP"
+exec "$APPDIR_TMP/AppRun" "$@"
+__APPIMAGE_PAYLOAD_BELOW__
+LAUNCHER_EOF
+  cat "$PAYLOAD_TAR" >> "$ROOT_DIR/PlayniteGemiZite-${APP_VERSION}-x86_64.AppImage"
+  chmod +x "$ROOT_DIR/PlayniteGemiZite-${APP_VERSION}-x86_64.AppImage"
+fi
+
 # 3. Build Fedora / Nobara / openSUSE / Mageia RPM (.rpm) if rpmbuild is available
 if command -v rpmbuild >/dev/null 2>&1; then
   echo "==> Building RPM GUI Package: ${APP_NAME}-${APP_VERSION}-1.noarch.rpm"
