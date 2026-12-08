@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PlayniteGemiZite</string>
+    <string name="title_activity_main">PlayniteGemiZite</string>
+    <string name="package_name">link.playnite.gemizite</string>
+    <string name="custom_url_scheme">link.playnite.gemizite</string>
+</resources>

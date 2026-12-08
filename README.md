@@ -1,105 +1,122 @@
+# PlayniteGemiZite (`RogueTK26/PlayniteGemiZite`) — Native Linux, Bazzite & Android Edition
 
-# <img src="https://playnite.link/applogo.png" width="32">  Playnite [![Crowdin](https://badges.crowdin.net/playnite/localized.svg)](https://crowdin.com/project/playnite)
-An open source video game library manager and launcher with support for 3rd party libraries like Steam, Epic, GOG, EA App, Battle.net and [others](https://playnite.link/addons.html). Includes game emulation support, providing one unified interface for your games.
+> **🏷️ Why "PlayniteGemiZite"?**
+> **`PlayniteGemiZite`** is a portmanteau of **`Playnite` + `Gemini` + `Bazzite`** — honoring **[Playnite](https://github.com/JosefNemec/Playnite)** (Josef Nemec's open-source game library manager), **Google Gemini** (the AI models that autonomously engineered this Linux, Bazzite, and Android port end-to-end), and **[Bazzite](https://bazzite.gg/)** (the lead Fedora Atomic gaming OS for desktops and handhelds, alongside support for 22 additional Linux distributions and Android phones, tablets, and handhelds).
 
-Screenshots are available at the [Homepage](http://playnite.link/)
+An open-source video game library manager and launcher with support for 3rd-party Linux, Bazzite, and Android libraries like **Steam**, **itch.io**, **Native Epic Games Launcher**, **Heroic (GOG/Epic/Amazon)**, **Lutris**, **Nintendo Digital Shops (Wii/DSi → Switch 2)**, **Android Installed Games & Emulators**, **Flatpak**, **EmuDeck / RetroArch**, **Waydroid**, and **Distrobox**, providing unified **Linux Desktop**, **Gamescope Handheld**, **Android Material 3 Hub**, and **Android Console Launcher** interfaces with full cross-device **Backup, Restore & Policy-Driven Sync**.
 
-*If you find Playnite useful please consider supporting the lead developer [Josef Nemec](https://github.com/JosefNemec) on [Patreon](https://www.patreon.com/playnite).*
+*If you find Playnite useful, please consider supporting the original creator and lead developer **[Josef Nemec on Patreon](https://www.patreon.com/playnite)**.*
 
-Features
----------
+> **📄 [Read the Full Changelog & Developer Architecture Guide (`CHANGELOG.md`)](./CHANGELOG.md)** — Covers what was done in simple terms, how this build matches/exceeds Linux & Android milestones, and the complete technical specification for maintainers and the Playnite 11 rewrite.
 
-See the [Homepage](http://playnite.link/) for the list of features.
+---
 
-Download
----------
+## 🤖 100% Autonomous AI Engineering Attribution & Community Notice
 
-Grab the latest installer or portable package from the [download](https://playnite.link/download.html) page. Playnite will automatically notify you about a new version upon release.
+Please read the following before using, forking, or contributing to **`RogueTK26/PlayniteGemiZite`**:
 
-Requirements: Windows 10 or 11
+1. **100% Autonomously Engineered by AI**:
+   - This entire Linux, Bazzite & Android port (`PlayniteGemiZite` = `Playnite` + `Gemini` + `Bazzite`) was **not** merely "AI-assisted"—100% of the architecture, WPF/XAML-to-Linux Web/Wayland UI port, adaptive Android Phone/Tablet/Handheld Capacitor + Kotlin APK, on-device ML Kit Camera OCR, symmetrical Google Drive / Nextcloud / Linux LAN Backup & Opportunistic Sync engine, live `.pthm` `Constants.xaml`-to-CSS Theme Translator & Android Theme Adapter, Bazzite `gamescope`/`umu-run` command synthesizer, `.pext` add-on compatibility shims, multi-platform ownership matrix exporter, and automated CI/CD packaging (`.flatpak`, `.AppImage`, `.deb`, `.rpm`, `.pkg.tar.zst`, and `.apk`) was **autonomously engineered end-to-end by AI**:
+     - **AI Engine & Platform**: Google AI Studio Build
+     - **Repository**: [`https://github.com/RogueTK26/PlayniteGemiZite`](https://github.com/RogueTK26/PlayniteGemiZite) (forked from [`JosefNemec/Playnite`](https://github.com/JosefNemec/Playnite))
+   - Experienced **C# / .NET**, **Linux / Flatpak**, **Android / Kotlin**, and **TypeScript** developers are warmly invited to audit the code, submit improvements, or adapt any of these modules for the upcoming cross-platform **Playnite 11** rewrite.
 
-FAQ, Known Issues, user manual
----------
-Can be found [here](https://api.playnite.link/docs/)
+2. **Unofficial Fork — Keep Upstream Playnite Separate**:
+   - **PlayniteGemiZite** is an **unofficial, standalone fork** and is **not** affiliated with or endorsed by **Josef Nemec** or the official Playnite project ([https://github.com/JosefNemec/Playnite](https://github.com/JosefNemec/Playnite)).
+   - **Please DO NOT report bugs, Linux/Flatpak/Android issues, or support questions from this fork to the official Playnite GitHub, Discord, or Reddit.** Keep all issues and discussions inside `RogueTK26/PlayniteGemiZite` so we never create noise or extra work for upstream maintainers.
 
-Questions, issues etc.
----------
-If you find a bug please file an [issue](https://github.com/JosefNemec/Playnite/issues) and if relevant (crashes, broken features) please attach a diagnostics package, which can be created from inside the "About Playnite..." submenu.
+3. **Security, Privacy & Credential Handling**:
+   - Playnite itself doesn't store any user information on external servers, and you generally don't need to provide any account credentials to import installed games. All game library data is stored locally on your device.
+   - Cloud backup (Google Drive or self-hosted Nextcloud) is 100% optional and user-owned: each user signs into their own personal Google account (least-privilege `drive.file` scope, in-memory access token) or self-hosted Nextcloud App Password. Zero personal accounts or API keys are hardcoded.
+   - While this repository has been audited to contain **zero hardcoded personal paths, API keys, or session tokens** (see [`SECURITY.md`](./SECURITY.md)), users should always review the source, Android manifest, and Flatpak sandbox permissions (`flatpak/link.playnite.PlayniteBazzite.yml`) with standard caution.
 
-Biggest community around Playnite currently gathers on our [Discord server](https://playnite.link/discord) and [Reddit](https://www.reddit.com/r/playnite/).
+4. **Maintenance Boundaries ("As-Is" Snapshot)**:
+   - This repository is shared **"as-is"** under the MIT License as a working snapshot demonstrating a complete, AI-built native Linux, Bazzite, and Android port for the community to use, fork, and build upon.
 
-Privacy Statement
----------
-Playnite itself doesn't store any user information and you generally don't need to provide any information to import installed games. All game library data is stored locally on your PC.
+---
 
-Account connection process depends on how a library plugin is implemented, but is usually done via official login web forms and only the web session cookies or tokens are stored, the same way when you login to those services via the web browser.
+## 🐧 Linux & Bazzite Edition (Lead Platform — 23 Linux Distributions)
 
-Add-ons
----------
-Playnite can be extended with plugins (written in .NET languages), PowerShell scripts and user interface themes.
+PlayniteGemiZite brings the full Playnite 10 Desktop & Fullscreen experience to **Bazzite** (Fedora Atomic / Universal Blue gaming OS), **SteamOS 3 (Holo)**, **Manjaro**, **Ubuntu**, **Fedora**, **Debian**, **Linux Mint**, **Pop!_OS**, **Arch Linux**, **openSUSE**, **Nobara**, **CachyOS**, **Garuda**, **EndeavourOS**, **ChimeraOS**, **Zorin OS**, **Elementary OS**, **KDE neon**, **MX Linux**, **Solus**, **Mageia**, **Linux Lite**, and **NixOS**.
 
-See the [extensions portal](https://api.playnite.link/docs/tutorials/index.html) for more information about how to make these addons.
+### Core Linux & Bazzite Features
+- **Live Local Host Auto-Discovery (`packaging/playnite-host-server.py`)**:
+  - Automatically scans installed games and libraries across **Steam** (`libraryfolders.vdf` + `appmanifest_*.acf`), **itch.io** (`~/.config/itch/apps`), **Heroic Games Launcher** (GOG, Epic, Amazon), **Lutris** (`pga.db` + YAML configs), **Flatpak**, **AppImages** (`~/Applications`), **EmuDeck / RetroArch** (`~/Emulation/roms`), **Waydroid**, and **Distrobox**.
+- **Bazzite Launch Command Synthesizer (`src/utils/bazziteCommand.ts`)**:
+  - Generates real-time `gamescope` (HDR, VRR, FSR/NIS/Integer upscaling, custom internal/output resolutions, frame limits), `umu-run` (`PROTONPATH=GE-Proton9-25`, `GAMEID=umu-...`), `mangohud`, `gamemoderun`, and `ENABLE_VKBASALT=1` launch pipelines, plus `.desktop` and Steam `shortcuts.vdf` exports.
+- **100% `.pext` & `.pthm` Add-On Compatibility**:
+  - Built-in parity for **DuplicateHider**, **SuccessStory** (achievements), **HowLongToBeat**, **Ludusavi** (save backup telemetry), and live `.pthm` `Constants.xaml`-to-CSS theme translation.
+- **5 Native GUI Package Formats Built Automatically in GitHub Actions (`.github/workflows/build-flatpak.yml`)**:
+  - `playnite-bazzite.flatpak` (Single-file Flatpak bundle for Bazzite, SteamOS & Atomic desktops)
+  - `PlayniteGemiZite-10.90.1-x86_64.AppImage` (Portable universal AppImage)
+  - `playnite-gemizite_10.90.1_all.deb` (Debian, Ubuntu, Mint, Pop!_OS, Zorin, Elementary, MX)
+  - `playnite-gemizite-10.90.1-1.noarch.rpm` (Fedora, Nobara, openSUSE, Mageia)
+  - `playnite-gemizite-10.90.1-1-any.pkg.tar.zst` (Manjaro, Arch, CachyOS, EndeavourOS, Garuda)
 
-Translations
----------
+---
 
-We use Crowdin to manage localization, please join our project if you want to submit translations:
+## 📱 Android Edition (Phones, Tablets & Handhelds — Single Adaptive Universal APK)
 
-https://crowdin.com/project/playnite
+PlayniteGemiZite includes a full-featured **Android Edition** (`PlayniteGemiZite-10.91.0-Android-universal.apk`) engineered with **Capacitor 9.1 + Native Kotlin (`PlayniteAndroidPlugin.kt`)** that runs as a **single adaptive universal APK** across phones, foldables, tablets, and Android gaming handhelds (Retroid Pocket, AYN Odin, Razer Edge, Logitech G Cloud).
 
-Proofreading changes to original English strings can be submitted by creating pull request for [LocSource.xaml](https://github.com/JosefNemec/Playnite/blob/devel/source/Playnite/Localization/LocSource.xaml) file.
+### Google Play Late-2026 Baseline Compliance
+- **SDK Targets**: `compileSdk = 37`, `targetSdk = 36` (Android 16 — mandatory Google Play baseline effective August 31, 2026), and `minSdk = 29` (Android 10 — supporting midrange+ phones & tablets from the past 5–7 years).
+- **16 KB Memory Page Size Alignment**: Configured with AGP 9.4.1 and `packaging.jniLibs.useLegacyPackaging = false` for Android 15/16+ 16 KB page size compliance.
+- **Large Screen & Foldable Adaptive Ready**: `android:resizeableActivity="true"`, zero orientation lock, and full `configChanges` retention so rotating, folding/unfolding, or switching dark mode never loses state.
+- **Edge-to-Edge & Predictive Back**: Native Android 15/16 `WindowCompat` system bar synchronization and `android:enableOnBackInvokedCallback="true"`.
 
-Code Contributions
----------
+### Dual Switchable Android UI Modes + 4 Appearance Modes
+- **Material 3 Gaming Hub (Default)**: Adaptive bottom navigation bar on phones (< 600dp) and vertical navigation rail + split master-detail drawer on tablets/foldables (>= 600dp), with 48dp+ touch targets and smooth `content-visibility: auto` scrolling.
+- **Console Launcher Mode (Optional 1-Tap Toggle)**: Fullscreen landscape carousel grouped by platform (`All Games`, `Android`, `Switch 2`, `Switch`, `Wii U`, `3DS / N3DS`, `Wii / DSi`, `Linux / PC`) with full Bluetooth & handheld gamepad navigation (`D-Pad` / Left Stick, `A` Launch/Details, `X` Favorite, `Y` Search, `L1`/`R1` Switch System).
+- **Dark Mode, AMOLED True Black (`#000000`), Daylight Light & System Modes**: Plus a 3-mode **`.pthm` Theme Adapter** (`Full Palette`, `Accent & Tint Only`, `Native Material 3`) with an automatic **WCAG 2.1 >= 4.5:1 Contrast Guard**.
 
-Pull requests are generally on pause because majority of code base is being rewritten for Playnite 11. Smaller "safe" changes for P10 might get accepted based on what they and if they come with test coverage. If you plan to work on bigger changes, please discuss it first in related issue or on Discord, thank you.
+### Native Android Integrations (Zero Cloud API Keys Required)
+- **Installed Android Games & Emulator Scanner**: Discovers installed Android games (`ApplicationInfo.CATEGORY_GAME`) and emulators (**RetroArch**, **Dolphin**, **Lime3DS**, **Citra**, **melonDS**, **DraStic**, **PPSSPP**, **AetherSX2**, **DuckStation**, **Yuzu**) using Play-Store-compliant `<queries>` and launches them directly via native Android Intents.
+- **100% Offline On-Device Camera OCR Scanner (`CameraOcrModal.tsx` + Google ML Kit Text Recognition v2)**: Point your phone/tablet camera at a console screen (Nintendo Switch / Switch 2 / 3DS / Wii U library or eShop redownload list) or physical game box spines to extract titles, platforms, serial codes (`HAC-P-...`, `BEE-P-...`, `CTR-P-...`), and playtime hours 100% offline on-device.
+- **Android Share Sheet Receiver (`Intent.ACTION_SEND`)**: Share Nintendo eShop receipt emails or backup files directly from Gmail, Outlook, FairEmail, or K-9 Mail into **PlayniteGemiZite**.
 
-Please ask in the related issue first before starting implementing something to make sure that nobody else is already working on it. If an issue doesn't exist for your feature/bug fix, create one first.
+---
 
-Regarding code styling, there are only a few major rules:
+## ☁️ Symmetrical Backup, Restore & Policy-Driven Opportunistic Sync (Desktop ↔ Android)
 
-- private fields and properties should use camelCase (without underscore)
-- all methods (private and public) should use PascalCase
-- use spaces instead of tabs with 4 spaces width
-- add empty line between code block end `}` and additional expression
-- always encapsulate the code body after *if, for, foreach, while* etc. with curly braces:
+Both the **Linux Desktop** client and **Android Edition** include the identical **Backup, Restore & Cross-Device Sync Center (`src/components/BackupSyncCenter.tsx`)**:
 
-```csharp
-if (true)
-{
-    DoSomething();
-}
+- **3 User-Owned Sync & Backup Targets + Offline JSON Bundles**:
+  1. **Google Drive (User-Owned Sign-In)**: Each user signs into their own Google account via Google Identity Services OAuth2 (`drive.file` scope — PlayniteGemiZite can only access its own `PlayniteGemiZite Backups` folder, and access tokens stay strictly in memory). Zero API keys or personal accounts are bundled in the repository.
+  2. **Nextcloud WebDAV**: Connects to any self-hosted or managed Nextcloud server using a dedicated App Password (routed through native Kotlin `OkHttpClient` on Android to bypass WebView CORS).
+  3. **Linux Desktop LAN Peer (`/api/backup-sync`)**: Direct Wi-Fi/LAN sync between Android devices and `playnite-host-server.py` running on Bazzite or Linux Desktop.
+- **Configurable Opportunistic Sync Rules**:
+  - **When Contact Is Made**: Choose **Ask Every Time (Prompt)** (`Sync Both Ways`, `Push Local → Remote`, `Pull Remote → Local`, or `Skip`), **Always Auto-Sync**, **At Set Intervals** (`15m`, `1h`, `6h`, `24h`, `7d`), or **Never (Manual Only)**.
+  - **Granular Scope Filtering**: Sync your **Entire Library**, or filter by **Selected Platforms**, **Pinned Specific Games**, and **Tracked Features** (`Favorites Only`, `Games with Playtime > 0`, `Installed Only`, `Completion Statuses`, `Games with Achievements`, `Games with HLTB Data`), plus independent toggles for syncing `.pext` add-ons, emulators, and `.pthm`/Dark Mode settings.
+  - **Mandatory Confirmation Gate**: Every overwrite, restore, push, or delete action requires explicit user confirmation showing exact game and setting counts.
 
-DoSomethingElse();
+---
+
+## 🎮 Universal Nintendo Digital Library Importer (Wii & DSi → Switch 2)
+
+Import your digital and physical Nintendo collection across **7 console generations** (**Nintendo Switch 2**, **Nintendo Switch**, **Wii U**, **New Nintendo 3DS / N2DS**, **Nintendo 3DS / 2DS**, **Nintendo Wii**, **Nintendo DSi**) and **4 digital shops** (**Nintendo eShop**, **Nintendo Store**, **Wii Shop Channel**, **Nintendo DSi Shop**) with **zero Nintendo login credentials required**:
+
+1. **Method 1 — Email Receipt Auto-Parser (`.eml` / `.mbox` / Text + 7 Copy-Paste Search Queries)**: Extracts titles, order numbers, purchase dates, prices, and console platforms from Nintendo eShop, My Nintendo Store, Club Nintendo, and Wii/DSi receipts.
+2. **Method 2 — Browser Purchase History & JSON/CSV Import**: Includes a 1-click browser console snippet for `ec.nintendo.com/my/transactions/1` and `store.nintendo.com`, plus CSV/JSON import.
+3. **Method 3 — Hardware / SD Card / EmuDeck Manifest Scanner**: Parses hexadecimal Title IDs (`00010001...` Wii, `00030004...` DSi, `00040000...` 3DS, `000400000F70...` New 3DS, `00050000...` Wii U, `0100...` Switch/Switch 2) and `.nsp`/`.xci`/`.wua`/`.cia`/`.wad` ROM directories.
+
+---
+
+## 🚀 Quick Start (Local Development & Packaging)
+
+```bash
+# 1. Install dependencies & start development preview on port 3000
+npm install
+npm run dev
+
+# 2. Build production web bundle & sync into Capacitor Android project
+npm run build
+npx cap sync android
+
+# 3. Build Linux GUI packages (.AppImage, .deb, .rpm, .pkg.tar.zst)
+chmod +x packaging/build-packages.sh packaging/playnite-gemizite-launcher.sh
+./packaging/build-packages.sh
 ```
 
-instead of
-
-```csharp
-if (true)
-    DoSomething();
-DoSomethingElse();
-```
-
-Branches
----------
-* `master` - default branch representing state of currently released build.
-* `devel` - development branch containing latest changes. All pull requests should be made against `devel` branch.
-* `devel*` - development branches for specific features/versions.
-
-Roadmap
----------
-
-Playnite is currently being rewritten from scratch for next major version release 11. The work is being done in private repository until beta release, after which the code will be release in this repository under the same license as current version 10 release. There is no list of planned changes and new features for version 11.
-
-Development
----------
-
-See the [wiki](https://github.com/JosefNemec/Playnite/wiki/Building) for info about building and setting up the development environment.
-
-Others
----------
-
-This program uses free code signing provided by [SignPath.io](https://signpath.io?utm_source=foundation&utm_medium=github&utm_campaign=playnite), and a free code signing certificate by the [SignPath Foundation](https://signpath.org?utm_source=foundation&utm_medium=github&utm_campaign=playnite)
-
-[![Capture](https://user-images.githubusercontent.com/3874087/128503363-9c39f8cd-9900-4a8b-83f2-81359d4fc731.PNG)](https://about.signpath.io?utm_source=foundation&utm_medium=github&utm_campaign=playnite)
+## 📜 License
+Released under the **MIT License** (see [`LICENSE.md`](./LICENSE.md)). Original Playnite copyright © Josef Nemec.

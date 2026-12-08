@@ -290,6 +290,8 @@ firebase-applet-config.json
 .env
 .env.local
 .env.*.local
+*.keystore
+*.jks
 public/assets/aistudio/
 
 # Web, Linux packaging & Android Capacitor build outputs

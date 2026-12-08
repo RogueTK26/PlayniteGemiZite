@@ -1,0 +1,5 @@
+{
+  "name": "PlayniteGemiZite — Linux, Bazzite & Android Game Library Manager",
+  "description": "PlayniteGemiZite (Playnite + Gemini + Bazzite) — Open-source video game library manager & launcher for Linux, Bazzite, SteamOS, Android phones, tablets, and handhelds with Nintendo digital library import, Camera OCR, and cross-device sync.",
+  "requestFramePermissions": ["camera"]
+}

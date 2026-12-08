@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>link.playnite.PlayniteBazzite</id>
+  <name>Playnite (Bazzite Edition)</name>
+  <summary>Unified video game library manager and launcher for Bazzite &amp; Linux</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer_name>Playnite Linux &amp; Bazzite Contributors</developer_name>
+  <description>
+    <p>
+      Playnite for Bazzite unifies your Linux game libraries—including Steam, itch.io Client, Native Epic Games Launcher (UMU), Heroic, Lutris, Flatpak, EmuDeck, Waydroid, Distrobox, and AppImage—into a single desktop and Gamescope handheld launcher.
+    </p>
+    <p>
+      Features per-game GE-Proton and UMU-Launcher prefix management, Gamescope FSR/HDR compositing flags, MangoHud and Feral GameMode toggles, Playnite .pext/.pthm add-on compatibility, and an at-a-glance multi-platform ownership matrix export.
+    </p>
+  </description>
+  <launchable type="desktop-id">link.playnite.PlayniteBazzite.desktop</launchable>
+  <url type="homepage">https://playnite.link</url>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="10.35.0" date="2026-12-07">
+      <description>
+        <p>Bazzite Desktop Flatpak release with itch.io, Native Epic Games Launcher UMU bridge, Playnite .pext add-on compatibility, and complete multi-platform ownership data export.</p>
+      </description>
+    </release>
+  </releases>
+</component>

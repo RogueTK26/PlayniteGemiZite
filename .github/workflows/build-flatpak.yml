@@ -1,0 +1,81 @@
+name: Build & Publish Bazzite & 23-Distro Linux Packages (.flatpak, .AppImage, .deb, .rpm, .pkg.tar.zst)
+
+on:
+  push:
+    branches:
+      - master
+      - main
+      - devel
+      - 'devel*'
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-packages:
+    name: Build GUI Installers (.flatpak, .AppImage, .deb, .rpm, .pkg.tar.zst)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Install Dependencies & Compile Production Web Bundle (dist/)
+        run: |
+          npm install
+          npm run build
+
+      - name: Install Flatpak, AppImage, RPM, Debian, and Zstd Packaging Toolchains
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder rpm dpkg-dev zstd file desktop-file-utils curl
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+
+      - name: Build Single-File Bazzite, SteamOS & Atomic Flatpak (playnite-bazzite.flatpak)
+        run: |
+          chmod +x flatpak/playnite-bazzite-launcher.sh
+          flatpak-builder --user --force-clean --repo=/tmp/playnite-flatpak-repo /tmp/playnite-flatpak-build flatpak/link.playnite.PlayniteBazzite.yml
+          flatpak build-bundle /tmp/playnite-flatpak-repo playnite-bazzite.flatpak link.playnite.PlayniteBazzite --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo
+
+      - name: Build Native GUI Packages (.AppImage, .deb, .rpm, .pkg.tar.zst) for 23 Linux Distros
+        run: |
+          chmod +x packaging/build-packages.sh packaging/playnite-gemizite-launcher.sh
+          ./packaging/build-packages.sh
+
+      - name: Upload All 5 Linux GUI Packages as Workflow Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: playnite-gemizite-linux-packages
+          path: |
+            playnite-bazzite.flatpak
+            PlayniteGemiZite-10.90.1-x86_64.AppImage
+            playnite-gemizite_10.90.1_all.deb
+            playnite-gemizite-10.90.1-1.noarch.rpm
+            playnite-gemizite-10.90.1-1-any.pkg.tar.zst
+          if-no-files-found: error
+
+      - name: Publish .flatpak, .AppImage, .deb, .rpm, and .pkg.tar.zst to GitHub Releases
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'latest-flatpak' }}
+          target_commitish: ${{ github.sha }}
+          name: "PlayniteGemiZite (Bazzite Lead, SteamOS, Manjaro & 23-Distro Edition) — GUI Installers (.flatpak, .AppImage, .deb, .rpm, .pkg.tar.zst)"
+          files: |
+            playnite-bazzite.flatpak
+            PlayniteGemiZite-10.90.1-x86_64.AppImage
+            playnite-gemizite_10.90.1_all.deb
+            playnite-gemizite-10.90.1-1.noarch.rpm
+            playnite-gemizite-10.90.1-1-any.pkg.tar.zst
+            CHANGELOG.md
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
