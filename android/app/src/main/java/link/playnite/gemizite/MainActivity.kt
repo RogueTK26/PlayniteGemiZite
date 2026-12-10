@@ -4,7 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.getcapacitor.BridgeActivity
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -15,7 +18,9 @@ import java.time.Instant
  * PlayniteGemiZite — MainActivity (Single Adaptive Universal APK Entry Point)
  * ====================================================================================================
  * - Registers the native `PlayniteAndroidPlugin` Capacitor bridge before `super.onCreate`.
- * - Enables Android 15/16 Edge-to-Edge display (`WindowCompat.setDecorFitsSystemWindows(window, false)`).
+ * - Enforces Android system bar & display cutout insets (`WindowInsetsCompat.Type.systemBars() or
+ *   WindowInsetsCompat.Type.displayCutout()`) directly on `android.R.id.content` so the WebView
+ *   never overlaps the top notification bar, camera cutout, or bottom gesture navigation bar.
  * - Intercepts incoming Android Share Sheet intents (`Intent.ACTION_SEND`) from Gmail, Outlook,
  *   FairEmail, K-9 Mail, or file managers and forwards shared Nintendo eShop receipt emails or
  *   backup bundles directly to `PlayniteAndroidPlugin.deliverSharePayload(...)`.
@@ -26,7 +31,31 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(PlayniteAndroidPlugin::class.java)
         super.onCreate(savedInstanceState)
+
+        // Ensure Android system bars (top notification bar, camera cutout, bottom gesture bar)
+        // never overlap the app content on Android 10 through Android 16+.
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        val contentView: View? = findViewById(android.R.id.content)
+        if (contentView != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(contentView) { view, windowInsets ->
+                val insets = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                )
+                view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+                try {
+                    bridge?.webView?.post {
+                        bridge?.webView?.evaluateJavascript(
+                            "document.documentElement.style.setProperty('--android-native-insets-applied', '1');",
+                            null
+                        )
+                    }
+                } catch (_: Exception) {
+                }
+                WindowInsetsCompat.CONSUMED
+            }
+            ViewCompat.requestApplyInsets(contentView)
+        }
+
         handleIncomingShareIntent(intent)
     }
 

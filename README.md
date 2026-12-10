@@ -7,7 +7,17 @@ An open-source video game library manager and launcher with support for 3rd-part
 
 *If you find Playnite useful, please consider supporting the original creator and lead developer **[Josef Nemec on Patreon](https://www.patreon.com/playnite)**.*
 
-> **📄 [Read the Full Changelog & Developer Architecture Guide (`CHANGELOG.md`)](./CHANGELOG.md)** — Covers what was done in simple terms, how this build matches/exceeds Linux & Android milestones, and the complete technical specification for maintainers and the Playnite 11 rewrite.
+> **⬇️ [1-Click Public Downloads — Tagged `v10.91.0` GitHub Release](https://github.com/RogueTK26/PlayniteGemiZite/releases/tag/v10.91.0)** (No GitHub login required):
+> - **Bazzite / SteamOS / Flatpak**: [`playnite-bazzite.flatpak`](https://github.com/RogueTK26/PlayniteGemiZite/releases/download/v10.91.0/playnite-bazzite.flatpak)
+> - **Universal Linux Portable AppImage (`x86_64`)**: [`PlayniteGemiZite-10.90.1-x86_64.AppImage`](https://github.com/RogueTK26/PlayniteGemiZite/releases/download/v10.91.0/PlayniteGemiZite-10.90.1-x86_64.AppImage)
+> - **Android Universal Phone / Tablet / Handheld APK**: [`PlayniteGemiZite-10.91.0-Android-universal.apk`](https://github.com/RogueTK26/PlayniteGemiZite/releases/download/v10.91.0/PlayniteGemiZite-10.91.0-Android-universal.apk)
+> - **📄 [Full Changelog & Developer Architecture Guide (`CHANGELOG.md`)](./CHANGELOG.md)**
+
+### 📸 UI Screenshots: Linux Desktop, Bazzite Gamescope Handheld & Android Material 3
+
+| 1. Linux & Bazzite Desktop Library (`gamescope` + `umu-run` Synthesizer) | 2. Bazzite Gamescope Handheld & Console Carousel Mode | 3. Android Phone & Tablet Material 3 Hub (GOG/Steam/Epic OAuth Scanner) |
+| :---: | :---: | :---: |
+| ![Linux & Bazzite Desktop Mode](./media/screenshot-desktop-library.svg) | ![Gamescope Handheld Mode](./media/screenshot-gamescope-handheld.svg) | ![Android Material 3 Hub](./media/screenshot-android-material3.svg) |
 
 ---
 
@@ -44,8 +54,10 @@ PlayniteGemiZite brings the full Playnite 10 Desktop & Fullscreen experience to 
   - Automatically scans installed games and libraries across **Steam** (`libraryfolders.vdf` + `appmanifest_*.acf`), **itch.io** (`~/.config/itch/apps`), **Heroic Games Launcher** (GOG, Epic, Amazon), **Lutris** (`pga.db` + YAML configs), **Flatpak**, **AppImages** (`~/Applications`), **EmuDeck / RetroArch** (`~/Emulation/roms`), **Waydroid**, and **Distrobox**.
 - **Bazzite Launch Command Synthesizer (`src/utils/bazziteCommand.ts`)**:
   - Generates real-time `gamescope` (HDR, VRR, FSR/NIS/Integer upscaling, custom internal/output resolutions, frame limits), `umu-run` (`PROTONPATH=GE-Proton9-25`, `GAMEID=umu-...`), `mangohud`, `gamemoderun`, and `ENABLE_VKBASALT=1` launch pipelines, plus `.desktop` and Steam `shortcuts.vdf` exports.
-- **100% `.pext` & `.pthm` Add-On Compatibility**:
-  - Built-in parity for **DuplicateHider**, **SuccessStory** (achievements), **HowLongToBeat**, **Ludusavi** (save backup telemetry), and live `.pthm` `Constants.xaml`-to-CSS theme translation.
+- **Built-In Parity for Popular `.pext` Add-Ons & Live `.pthm` Theme Translation**:
+  - Rather than executing arbitrary third-party Windows C# `.dll` plugins directly, PlayniteGemiZite provides native built-in parity for Playnite's most popular extensions — **DuplicateHider**, **SuccessStory** (achievements), **HowLongToBeat**, and **Ludusavi** (save backup telemetry) — plus a live `.pthm` `Constants.xaml`-to-CSS theme translator and manifest inspector.
+- **Interactive Storefront Account Sign-In & Library Scanner (`src/components/StorefrontConnectModal.tsx`)**:
+  - Connect and scan your owned libraries directly in the app across **GOG.com** (official GOG OAuth2 sign-in & code exchange + GOG Catalog search), **Steam** (SteamID64 / custom URL XML feed, Steam Web API key, and live Steam Store search with 600x900 boxart), **Epic Games / Heroic** (Epic OAuth authorization code exchange & Legendary/Heroic JSON manifest import), **itch.io** (API key owned-keys scan), and **Installed Android Apps & Emulators** with automatic real boxart resolution.
 - **Cross-Play, Storefront Ecosystem & Setup Complexity Intelligence (`src/utils/crossPlayEngine.ts` + `src/components/CrossPlayHubView.tsx`)**:
   - Powered by a verified cross-play catalog plus live **PCGamingWiki Cargo API**, **ProtonDB**, and **AreWeAntiCheatYet** synchronization.
   - Highlights **Storefront-Locked Cross-Play Splits** on the same OS (for example, *Monster Hunter Rise: Sunbreak* and *Deep Rock Galactic*, which support Xbox cross-play **only** via the Microsoft Store / PC Game Pass edition while leaving the Steam version in an isolated Steam-only matchmaking pool).
@@ -137,6 +149,9 @@ npx cap sync android
 chmod +x packaging/build-packages.sh packaging/playnite-gemizite-launcher.sh
 ./packaging/build-packages.sh
 ```
+
+### 🏷️ GitHub Repository "About" Sidebar & Search Topics
+Both CI/CD release workflows automatically synchronize the GitHub repository **About** description and discovery topics via the GitHub API (`bazzite`, `playnite`, `linux-gaming`, `steamos`, `android`, `gamescope`, `flatpak`, `emudeck`).
 
 ## 📜 License
 Released under the **MIT License** (see [`LICENSE.md`](./LICENSE.md)). Original Playnite copyright © Josef Nemec.

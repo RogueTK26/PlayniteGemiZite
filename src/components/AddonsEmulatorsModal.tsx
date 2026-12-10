@@ -61,174 +61,31 @@ const AddonsEmulatorsModal = ({
   const pluginAddons = addons.filter((a) => a.packageFormat === ".pext");
   const themeAddons = addons.filter((a) => a.packageFormat === ".pthm");
   const handleScanBazziteSource = (source) => {
-    const nowStr = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
-    const sourceTemplates = {
-      "itch.io": {
-        id: `itch-signalis-${Date.now()}`,
-        name: "Signalis (itch.io Linux Client)",
-        canonicalTitle: "Signalis",
-        coverImage: "/assets/images/cover_indie_celeste_peak_1796693714914.jpg",
-        backgroundImage: "/assets/images/cover_indie_celeste_peak_1796693714914.jpg",
-        icon: "/assets/applogo.png",
-        isInstalled: true,
-        favorite: true,
-        hidden: false,
-        playtime: 32400,
-        playCount: 11,
-        lastActivity: nowStr,
-        added: nowStr,
-        releaseDate: "2022-10-27",
-        completionStatus: "Playing",
-        library: "itch.io",
-        source: "itch.io Butler DB (~/.config/itch)",
-        platforms: ["Linux Native (ELF x86_64)"],
-        additionalOwnedCopies: [
-          {
-            library: "Steam",
-            platform: "Linux (Proton 9.0)",
-            isInstalled: false,
-            runnerType: "GE-Proton"
-          }
-        ],
-        genres: ["Survival Horror", "Indie"],
-        developers: ["rose-engine"],
-        publishers: ["Humble Games"],
-        categories: ["Indie Gems", "itch.io Native"],
-        tags: ["Sci-Fi", "Psychological Horror", "itch.io"],
-        features: ["Single Player", "Controller Support"],
-        series: ["Signalis"],
-        ageRatings: ["PEGI 16"],
-        regions: ["World"],
-        version: "1.2.1-linux",
-        installDirectory: "/var/home/bazzite/.config/itch/apps/signalis",
-        installSizeBytes: 2147483648,
-        communityScore: 95,
-        criticScore: 87,
-        userScore: 96,
-        description: "<p>Scanned from Bazzite <strong>itch.io Client</strong> (`~/.config/itch/db/butler.db`). Classic survival horror aesthetic launched directly with native Linux Vulkan renderer.</p>",
-        notes: "Also detected in Steam library via Playnite DuplicateHider (.pext).",
-        links: [{ name: "itch.io Store", url: "https://itch.io" }],
-        bazziteConfig: {
-          runnerType: "Itch-Sandbox",
-          protonVersion: "System Native",
-          winePrefix: "",
-          umuGameId: "itch-signalis",
-          executablePath: "/var/home/bazzite/.config/itch/apps/signalis/Signalis.x86_64",
-          launchArgs: "",
-          gamescope: {
-            enabled: true,
-            internalWidth: 1280,
-            internalHeight: 800,
-            outputWidth: 1280,
-            outputHeight: 800,
-            upscaler: "pixel",
-            fsrSharpness: 0,
-            hdrEnabled: false,
-            fpsLimit: 60
-          },
-          performance: {
-            mangohudEnabled: true,
-            mangohudPreset: "battery",
-            gamemodeEnabled: true,
-            dxvkAsync: false,
-            envVars: ""
-          },
-          controller: {
-            steamInputProfile: "Gamepad Standard",
-            deckyTdpLimitWatts: 8,
-            protonDbTier: "Native"
-          }
+    setStatusMessage(`Scanning ${source} local host directories...`);
+    fetch("/api/host-library")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.isRealLinuxHost && Array.isArray(data.games)) {
+          const matching = data.games.filter((g) =>
+            String(g.library || "").toLowerCase().includes(String(source).toLowerCase())
+          );
+          matching.forEach((g) => onImportEmulatedGame(g));
+          setStatusMessage(
+            matching.length > 0
+              ? `Scanned ${source} on Linux host — imported ${matching.length} installed game(s).`
+              : `No installed ${source} games detected in local Linux host directories. Use "Connect & Scan Storefront Libraries" to sign into your ${source} account.`
+          );
+        } else {
+          setStatusMessage(
+            `Local Linux host daemon not active on this device. Open "Connect & Scan Storefront Libraries" to sign into ${source} or import your library.`
+          );
         }
-      },
-      "Epic Games Launcher": {
-        id: `epic-native-control-${Date.now()}`,
-        name: "Control Ultimate Edition (Native Epic Games Launcher)",
-        canonicalTitle: "Control Ultimate Edition",
-        coverImage: "/assets/images/cover_alan_wake_forest_1796693720976.jpg",
-        backgroundImage: "/assets/images/cover_alan_wake_forest_1796693720976.jpg",
-        icon: "/assets/applogo.png",
-        isInstalled: true,
-        favorite: true,
-        hidden: false,
-        playtime: 54e3,
-        playCount: 19,
-        lastActivity: nowStr,
-        added: nowStr,
-        releaseDate: "2019-08-27",
-        completionStatus: "Completed",
-        library: "Epic Games Launcher",
-        source: "Native Epic Games Launcher (UMU Prefix)",
-        platforms: ["Windows (EpicGamesLauncher.exe via UMU-Launcher)"],
-        additionalOwnedCopies: [
-          {
-            library: "Steam",
-            platform: "Linux (Proton Experimental)",
-            isInstalled: false,
-            runnerType: "Proton-Experimental"
-          },
-          {
-            library: "Heroic",
-            platform: "GOG (Heroic Linux)",
-            isInstalled: false,
-            runnerType: "UMU-Launcher"
-          }
-        ],
-        genres: ["Action", "Sci-Fi", "Third-Person Shooter"],
-        developers: ["Remedy Entertainment"],
-        publishers: ["505 Games"],
-        categories: ["Epic Native Prefix", "Raytracing Showcase"],
-        tags: ["Supernatural", "Metroidvania", "Remedy Connected Universe"],
-        features: ["Single Player", "Ray Tracing", "EOS Overlay"],
-        series: ["Control"],
-        ageRatings: ["PEGI 16", "ESRB M"],
-        regions: ["World"],
-        version: "1.30-epic-umu",
-        installDirectory: "/var/home/bazzite/Games/epic-games-store/drive_c/Program Files/Epic Games/Control",
-        installSizeBytes: 45097156608,
-        communityScore: 91,
-        criticScore: 85,
-        userScore: 92,
-        description: "<p>Scanned from <strong>Native Epic Games Launcher</strong> manifest (`ProgramData/Epic/UnrealEngineLauncher/LauncherInstalled.dat`) inside the Bazzite UMU prefix.</p>",
-        notes: "Launches through official EpicGamesLauncher.exe with Epic Online Services cloud saves.",
-        links: [{ name: "Epic Games Store", url: "https://store.epicgames.com" }],
-        bazziteConfig: {
-          runnerType: "Epic-Launcher-UMU",
-          protonVersion: "GE-Proton9-20",
-          winePrefix: "/var/home/bazzite/Games/epic-games-store",
-          umuGameId: "umu-epic-control",
-          executablePath: "/var/home/bazzite/Games/epic-games-store/drive_c/Program Files (x86)/Epic Games/Launcher/Portal/Binaries/Win64/EpicGamesLauncher.exe",
-          launchArgs: "-com.epicgames.launcher://apps/Calluna?action=launch&silent=true",
-          gamescope: {
-            enabled: true,
-            internalWidth: 1920,
-            internalHeight: 1080,
-            outputWidth: 2560,
-            outputHeight: 1440,
-            upscaler: "fsr",
-            fsrSharpness: 3,
-            hdrEnabled: true,
-            fpsLimit: 60
-          },
-          performance: {
-            mangohudEnabled: true,
-            mangohudPreset: "horizontal",
-            gamemodeEnabled: true,
-            dxvkAsync: false,
-            envVars: "VKD3D_CONFIG=dxr11"
-          },
-          controller: {
-            steamInputProfile: "Gamepad with Gyro",
-            deckyTdpLimitWatts: 18,
-            protonDbTier: "Platinum"
-          }
-        }
-      }
-    };
-    const gameToImport = sourceTemplates[source] || sourceTemplates["itch.io"];
-    onImportEmulatedGame(gameToImport);
-    setStatusMessage(
-      `Scanned ${source} manifest on Bazzite — Imported "${gameToImport.name}" with cross-platform ownership records!`
-    );
+      })
+      .catch(() => {
+        setStatusMessage(
+          `Open "Connect & Scan Storefront Libraries" to sign into ${source} or import your library.`
+        );
+      });
   };
   const handleInstallPextFile = (e) => {
     e.preventDefault();
@@ -255,9 +112,9 @@ const AddonsEmulatorsModal = ({
       version: "2.4.0",
       sdkVersion: isTheme ? "2.6.0" : "6.11.0",
       packageFormat: isTheme ? ".pthm" : ".pext",
-      runtimeBridge: isTheme ? "XAML Theme Translator" : "PlayniteSDK .NET/Mono Shim",
+      runtimeBridge: isTheme ? "XAML Theme Translator" : "Built-In Native Parity",
       type: isTheme ? "ThemeDesktop" : "GenericPlugin",
-      description: isTheme ? "Installed Playnite .pthm theme archive. Constants.xaml resource brushes translated live into CSS custom variables." : "Installed directly from a Playnite .pext package archive via the Linux PlayniteSDK Mono/pwsh compatibility bridge.",
+      description: isTheme ? "Installed Playnite .pthm theme archive. Constants.xaml resource brushes translated live into CSS custom variables." : "Built-in native parity module for Playnite .pext extension workflows.",
       linuxPath: isTheme ? `~/.config/playnite/Themes/Desktop/${baseName}` : `~/.config/playnite/Extensions/${baseName}`,
       extensionYaml: isTheme ? `Id: ${baseName}_Theme
 Name: ${baseName}
@@ -281,7 +138,7 @@ Type: GenericPlugin`,
       setActiveTab("Themes");
     }
     setStatusMessage(
-      isTheme ? `Installed & Activated ${pextPackageInput} → Translated Constants.xaml brushes to live UI!` : `Extracted ${pextPackageInput} → Verified extension.yaml against PlayniteSDK v6.11.0 Linux Shim!`
+      isTheme ? `Installed & Activated ${pextPackageInput} → Translated Constants.xaml brushes to live UI!` : `Registered ${pextPackageInput} manifest in PlayniteGemiZite Add-On Manager.`
     );
     setPextPackageInput("");
   };
@@ -299,11 +156,11 @@ Type: GenericPlugin`,
     );
   };
   const displayedAddons = activeTab === "Themes" ? themeAddons : pluginAddons;
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-5xl border border-[#3e6184] bg-[#171e26] text-[#f2f2f2] shadow-2xl flex flex-col max-h-[88vh]", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4 pt-safe pb-safe", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-5xl border border-[#3e6184] bg-[#171e26] text-[#f2f2f2] shadow-2xl flex flex-col max-h-[88vh]", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-b border-[#3355CDFF] bg-[#0D1225] px-4 py-2.5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: "/assets/applogo.png", alt: "Playnite", className: "h-5 w-5" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-sm", children: "Playnite Add-ons (.pext), Live XAML Themes (.pthm), Bazzite Sources & EmuDeck (F9)" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-sm", children: "Built-In Parity for Popular .pext Add-Ons, Live .pthm Theme Translation & Emulators (F9)" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { onClick: onClose, className: "text-[#a3a3a3] hover:text-[#55CDFF] p-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" }) })
     ] }),

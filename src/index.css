@@ -90,11 +90,11 @@
 }
 
 .pt-safe {
-  padding-top: max(env(safe-area-inset-top, 0px), 0px);
+  padding-top: max(env(safe-area-inset-top, 0px), var(--android-status-bar-fallback, 0px));
 }
 
 .pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--android-nav-bar-fallback, 0px));
 }
 
 .android-card-perf {

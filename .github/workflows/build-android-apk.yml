@@ -100,11 +100,12 @@ jobs:
           path: PlayniteGemiZite-10.91.0-Android-PlayStore.aab
           if-no-files-found: error
 
-      - name: Attach Separate Android APK & AAB to GitHub Releases
+      - name: Attach Separate Android APK & AAB to Tagged v10.91.0 GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'latest-flatpak' }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v10.91.0' }}
           target_commitish: ${{ github.sha }}
+          name: "PlayniteGemiZite v10.91.0 — Native Linux, Bazzite (.flatpak / .AppImage / .deb / .rpm) & Android (.apk) Release"
           files: |
             PlayniteGemiZite-10.91.0-Android-universal.apk
             PlayniteGemiZite-10.91.0-Android-PlayStore.aab

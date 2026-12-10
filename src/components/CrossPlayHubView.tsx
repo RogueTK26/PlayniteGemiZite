@@ -26,6 +26,7 @@ import {
   resolveGameCrossPlayProfile,
 } from '../utils/crossPlayEngine';
 import { getAllOwnedCopiesForGame } from '../utils/libraryExporter';
+import { generateCleanGameCoverDataUri } from '../utils/coverArtResolver';
 
 interface CrossPlayInspectorSectionProps {
   game: Game;
@@ -718,7 +719,11 @@ export const CrossPlayHubView: React.FC<CrossPlayHubViewProps> = ({
                     alt={game.name}
                     referrerPolicy="no-referrer"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/assets/DesignCover.jpg';
+                      (e.target as HTMLImageElement).src = generateCleanGameCoverDataUri(
+                        game.name,
+                        game.library,
+                        game.platforms[0] || ''
+                      );
                     }}
                     className="w-16 h-22 object-cover border border-[#3e6184] shrink-0"
                   />

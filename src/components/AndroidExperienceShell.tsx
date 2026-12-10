@@ -17,6 +17,11 @@ import { AndroidConsoleLauncher } from './AndroidConsoleLauncher';
 import { BackupSyncCenter } from './BackupSyncCenter';
 import { CameraOcrModal } from './CameraOcrModal';
 import { CrossPlayHubView, CrossPlayInspectorSection } from './CrossPlayHubView';
+import {
+  generateCleanGameCoverDataUri,
+  generateCleanGameHeroDataUri,
+  isLegacyWrongBoxartUrl
+} from '../utils/coverArtResolver';
 
 const COMPLETION_STATUSES = [
   "Not Played",
@@ -278,15 +283,22 @@ function AndroidExperienceShell({
     const achPct = achTotal > 0 ? Math.round(achUnlocked / achTotal * 100) : 0;
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative rounded-2xl overflow-hidden aspect-[16/9] border", style: { borderColor: "var(--android-border)", backgroundColor: "var(--android-surface-2)" }, children: [
-        game.backgroundImage || game.coverImage ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
           "img",
           {
-            src: game.backgroundImage || game.coverImage,
+            src: !isLegacyWrongBoxartUrl(game.backgroundImage)
+              ? game.backgroundImage
+              : !isLegacyWrongBoxartUrl(game.coverImage)
+              ? game.coverImage
+              : generateCleanGameHeroDataUri(game.name, game.library),
             alt: game.name,
             referrerPolicy: "no-referrer",
+            onError: (e) => {
+              (e.target as HTMLImageElement).src = generateCleanGameHeroDataUri(game.name, game.library);
+            },
             className: "w-full h-full object-cover"
           }
-        ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-full h-full flex items-center justify-center p-4 font-display font-bold text-lg text-center", children: game.name }),
+        ),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "div",
           {
@@ -592,10 +604,11 @@ function AndroidExperienceShell({
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "header",
           {
-            className: "flex items-center justify-between gap-2 px-3 sm:px-4 min-h-[56px] py-2 border-b shrink-0",
+            className: "flex items-center justify-between gap-2 px-3 sm:px-4 min-h-[56px] pb-2 pt-safe border-b shrink-0",
             style: {
               backgroundColor: "var(--android-surface-1)",
-              borderColor: "var(--android-border)"
+              borderColor: "var(--android-border)",
+              paddingTop: "max(env(safe-area-inset-top, 0px), var(--android-status-bar-fallback, 8px))"
             },
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2.5 min-w-0", children: [
@@ -984,17 +997,32 @@ function AndroidExperienceShell({
                                 className: "relative aspect-[3/4] w-full overflow-hidden",
                                 style: { backgroundColor: "var(--android-surface-2)" },
                                 children: [
-                                  game.coverImage ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                                  /* @__PURE__ */ jsxRuntimeExports.jsx(
                                     "img",
                                     {
-                                      src: game.coverImage,
+                                      src: !isLegacyWrongBoxartUrl(game.coverImage)
+                                        ? game.coverImage
+                                        : generateCleanGameCoverDataUri(
+                                            game.name,
+                                            game.library,
+                                            game.platforms[0] || "",
+                                            !isLegacyWrongBoxartUrl(game.icon) ? game.icon : undefined
+                                          ),
                                       alt: game.name,
                                       loading: "lazy",
                                       decoding: "async",
                                       referrerPolicy: "no-referrer",
+                                      onError: (e) => {
+                                        (e.target as HTMLImageElement).src = generateCleanGameCoverDataUri(
+                                          game.name,
+                                          game.library,
+                                          game.platforms[0] || "",
+                                          !isLegacyWrongBoxartUrl(game.icon) ? game.icon : undefined
+                                        );
+                                      },
                                       className: "w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                                     }
-                                  ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-full h-full p-3 flex flex-col justify-end bg-gradient-to-br from-slate-800 to-slate-950 text-white", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-display font-bold text-sm line-clamp-3", children: game.name }) }),
+                                  ),
                                   showCrossPlayLabels && cp && cp.tier !== "single-player" && cpBadge && /* @__PURE__ */ jsxRuntimeExports.jsx(
                                     "span",
                                     {
@@ -1166,7 +1194,6 @@ function AndroidExperienceShell({
                     {
                       onClick: () => {
                         onUpdateLibrary();
-                        setActiveTab("library");
                       },
                       className: "p-4 rounded-2xl border text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-transform",
                       style: {
@@ -1184,8 +1211,8 @@ function AndroidExperienceShell({
                             }
                           ),
                           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Scan Storefront Libraries" }),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 mt-0.5", children: "Update Steam, Epic Games, GOG, itch.io, Heroic, Lutris, and Flatpak games." })
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "font-display text-sm font-bold", children: "Connect & Scan Storefront Libraries" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs opacity-75 mt-0.5", children: "Sign into GOG.com, Steam, Epic Games, or itch.io and scan your libraries." })
                           ] })
                         ] }),
                         /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "w-5 h-5 opacity-50 shrink-0" })
@@ -2063,7 +2090,7 @@ function AndroidExperienceShell({
           "nav",
           {
             "aria-label": "Primary Android Navigation",
-            className: "h-[60px] pb-safe border-t grid grid-cols-5 items-center shrink-0",
+            className: "min-h-[60px] py-1 pb-safe border-t grid grid-cols-5 items-center shrink-0",
             style: {
               backgroundColor: "var(--android-surface-1)",
               borderColor: "var(--android-border)"

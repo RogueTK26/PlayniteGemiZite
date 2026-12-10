@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1020"/>
+      <stop offset="100%" stop-color="#111936"/>
+    </linearGradient>
+    <linearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0D1225" stop-opacity="0.98"/>
+      <stop offset="45%" stop-color="#172348" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#0D1225" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="accentBtn" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#247BA0"/>
+      <stop offset="100%" stop-color="#36A1D4"/>
+    </linearGradient>
+  </defs>
+
+  <!-- App Frame -->
+  <rect width="1280" height="760" rx="10" fill="url(#bgGrad)" stroke="#2C3A67" stroke-width="2"/>
+
+  <!-- Top Toolbar -->
+  <rect x="0" y="0" width="1280" height="46" fill="#090D1A"/>
+  <line x1="0" y1="46" x2="1280" y2="46" stroke="#2C3A67" stroke-width="1"/>
+  <circle cx="24" cy="23" r="10" fill="#247BA0"/>
+  <text x="42" y="28" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="800">PlayniteGemiZite 10.91.0</text>
+  <rect x="230" y="10" width="84" height="26" rx="4" fill="#2C3A67" stroke="#55CDFF" stroke-width="1"/>
+  <text x="272" y="27" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700">Library</text>
+  <rect x="322" y="10" width="110" height="26" rx="4" fill="#131B33" stroke="#2C3A67" stroke-width="1"/>
+  <text x="377" y="27" text-anchor="middle" fill="#A9B8D4" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600">Cross-Play Hub</text>
+  <rect x="440" y="10" width="94" height="26" rx="4" fill="#131B33" stroke="#2C3A67" stroke-width="1"/>
+  <text x="487" y="27" text-anchor="middle" fill="#A9B8D4" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600">Statistics</text>
+
+  <!-- Search + Connect Storefronts Button -->
+  <rect x="560" y="10" width="290" height="26" rx="4" fill="#0D1326" stroke="#2C3A67" stroke-width="1"/>
+  <text x="574" y="27" fill="#7D8FB3" font-family="Inter, system-ui, sans-serif" font-size="11">Search Steam, GOG, Epic, itch.io, EmuDeck...</text>
+  <rect x="864" y="10" width="196" height="26" rx="4" fill="#18344A" stroke="#55CDFF" stroke-width="1"/>
+  <text x="962" y="27" text-anchor="middle" fill="#78FFA0" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700">Connect &amp; Scan Storefronts</text>
+  <rect x="1070" y="10" width="194" height="26" rx="4" fill="#131B33" stroke="#2C3A67" stroke-width="1"/>
+  <text x="1167" y="27" text-anchor="middle" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600">Bazzite Host: Connected</text>
+
+  <!-- Left Explorer Sidebar -->
+  <rect x="0" y="47" width="230" height="713" fill="#0B1122"/>
+  <line x1="230" y1="47" x2="230" y2="760" stroke="#2C3A67" stroke-width="1"/>
+  <text x="16" y="74" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="800" letter-spacing="1">STOREFRONT LIBRARIES</text>
+  <rect x="10" y="84" width="210" height="28" rx="4" fill="#2C3A67"/>
+  <text x="22" y="102" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700">All Synchronized Games (42)</text>
+  <text x="22" y="132" fill="#C7D3EA" font-family="Inter, system-ui, sans-serif" font-size="12">Steam VDF &amp; Proton (18)</text>
+  <text x="22" y="158" fill="#C7D3EA" font-family="Inter, system-ui, sans-serif" font-size="12">GOG.com OAuth Library (9)</text>
+  <text x="22" y="184" fill="#C7D3EA" font-family="Inter, system-ui, sans-serif" font-size="12">Epic Games / Heroic (6)</text>
+  <text x="22" y="210" fill="#C7D3EA" font-family="Inter, system-ui, sans-serif" font-size="12">itch.io Butler DB (4)</text>
+  <text x="22" y="236" fill="#C7D3EA" font-family="Inter, system-ui, sans-serif" font-size="12">Nintendo eShop / EmuDeck (5)</text>
+
+  <!-- Center Game List -->
+  <rect x="231" y="47" width="280" height="713" fill="#0E152B"/>
+  <line x1="511" y1="47" x2="511" y2="760" stroke="#2C3A67" stroke-width="1"/>
+  <rect x="231" y="56" width="280" height="36" fill="#2C3A67"/>
+  <text x="247" y="78" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700">Baldur's Gate 3</text>
+  <text x="455" y="78" fill="#78FFA0" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="700">Steam · GOG</text>
+
+  <text x="247" y="114" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="12">Hades II</text>
+  <text x="470" y="114" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="10">Steam</text>
+  <text x="247" y="146" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="12">The Witcher 3: Wild Hunt</text>
+  <text x="472" y="146" fill="#C084FC" font-family="Inter, system-ui, sans-serif" font-size="10">GOG</text>
+  <text x="247" y="178" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="12">Helldivers 2</text>
+  <text x="470" y="178" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="10">Steam</text>
+  <text x="247" y="210" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="12">Celeste (Linux Native)</text>
+  <text x="468" y="210" fill="#FB7185" font-family="Inter, system-ui, sans-serif" font-size="10">itch.io</text>
+  <text x="247" y="242" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="12">Metroid Prime Remastered</text>
+  <text x="456" y="242" fill="#34D399" font-family="Inter, system-ui, sans-serif" font-size="10">EmuDeck</text>
+
+  <!-- Right Details View -->
+  <rect x="512" y="47" width="768" height="210" fill="url(#heroGrad)"/>
+  <text x="542" y="135" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="800" letter-spacing="1.2">STEAM + GOG.COM DUPLICATEHIDER MERGED</text>
+  <text x="542" y="172" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="30" font-weight="900">Baldur's Gate 3</text>
+
+  <!-- Play & Edit Buttons -->
+  <rect x="542" y="192" width="140" height="38" rx="4" fill="url(#accentBtn)" stroke="#55CDFF" stroke-width="1"/>
+  <text x="612" y="216" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="800">▶ Play (Bazzite)</text>
+  <rect x="694" y="192" width="175" height="38" rx="4" fill="#0B1122" stroke="#55CDFF" stroke-width="1"/>
+  <text x="781" y="216" text-anchor="middle" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600">Edit / Bazzite Runner (F3)</text>
+
+  <!-- Cover Card -->
+  <rect x="1105" y="95" width="140" height="196" rx="6" fill="#17254A" stroke="#55CDFF" stroke-width="2"/>
+  <text x="1175" y="185" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="800">BALDUR'S</text>
+  <text x="1175" y="206" text-anchor="middle" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="800">GATE 3</text>
+  <text x="1175" y="268" text-anchor="middle" fill="#78FFA0" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="700">600x900 Official Boxart</text>
+
+  <!-- Bazzite Command Synthesizer Box -->
+  <rect x="542" y="305" width="703" height="150" rx="6" fill="#090E1C" stroke="#2C3A67" stroke-width="1.5"/>
+  <text x="560" y="330" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800">Bazzite Launch Pipeline Synthesizer (Gamescope HDR + UMU-Launcher + MangoHud)</text>
+  <rect x="560" y="344" width="667" height="54" rx="4" fill="#050811" stroke="#1E2B4D" stroke-width="1"/>
+  <text x="572" y="366" fill="#78FFA0" font-family="JetBrains Mono, monospace" font-size="11">gamescope -W 3840 -H 2160 -w 2560 -h 1440 -F fsr --hdr-enabled -- mangohud gamemoderun \</text>
+  <text x="572" y="385" fill="#78FFA0" font-family="JetBrains Mono, monospace" font-size="11">  PROTONPATH=GE-Proton9-25 GAMEID=umu-1086940 umu-run "/var/mnt/nvme/SteamLibrary/bg3.exe"</text>
+  <text x="560" y="428" fill="#A9B8D4" font-family="Inter, system-ui, sans-serif" font-size="11">Owned Copies: Steam (Installed · 142h 18m)  |  GOG.com (Cloud Linked)  |  ProtonDB: Platinum</text>
+
+  <!-- Built-in Add-On Parity Telemetry -->
+  <rect x="542" y="472" width="703" height="255" rx="6" fill="#0B1122" stroke="#2C3A67" stroke-width="1.5"/>
+  <text x="560" y="500" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="800">Built-In Parity for Popular .pext Add-Ons &amp; Live .pthm Theme Translation</text>
+  <rect x="560" y="516" width="320" height="86" rx="4" fill="#111A33" stroke="#2C3A67"/>
+  <text x="576" y="540" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700">SuccessStory Achievements: 41 / 54 (76%)</text>
+  <text x="576" y="562" fill="#A9B8D4" font-family="Inter, system-ui, sans-serif" font-size="11">HowLongToBeat: Main 68h · Completionist 155h</text>
+  <text x="576" y="584" fill="#78FFA0" font-family="Inter, system-ui, sans-serif" font-size="11">Ludusavi Save Backup: Synced to Nextcloud &amp; Drive</text>
+
+  <rect x="905" y="516" width="322" height="86" rx="4" fill="#111A33" stroke="#2C3A67"/>
+  <text x="921" y="540" fill="#C084FC" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700">Live .pthm XAML-to-CSS Theme Engine</text>
+  <text x="921" y="562" fill="#A9B8D4" font-family="Inter, system-ui, sans-serif" font-size="11">Active Palette: Playnite Default Blue (#55CDFF)</text>
+  <text x="921" y="584" fill="#A9B8D4" font-family="Inter, system-ui, sans-serif" font-size="11">Cross-Play Labels: Optional Toggle (Off by Default)</text>
+</svg>

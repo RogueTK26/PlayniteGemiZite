@@ -135,12 +135,28 @@ jobs:
           path: PlayniteGemiZite-10.90.1-NixOS-Flake-and-Arch-AUR-PKGBUILD.tar.gz
           if-no-files-found: error
 
-      - name: Publish All Separate Packages to GitHub Releases
+      - name: Sync GitHub Repository About Description & Discovery Topics
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -X PATCH \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}" \
+            -d '{"description":"Native Linux, Bazzite & Android port of Playnite — unified game library manager for Steam, GOG, Epic/Heroic, itch.io, Nintendo & EmuDeck with Gamescope HDR, UMU-Proton, and Material 3 Android Hub.","homepage":"https://github.com/RogueTK26/PlayniteGemiZite"}' || true
+          curl -sS -X PUT \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/topics" \
+            -d '{"names":["bazzite","playnite","linux-gaming","steamos","android","gamescope","flatpak","emudeck"]}' || true
+
+      - name: Publish All Separate Packages to Tagged v10.91.0 GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'latest-flatpak' }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v10.91.0' }}
           target_commitish: ${{ github.sha }}
-          name: "PlayniteGemiZite — Multi-Platform Installers (Bazzite .flatpak, .AppImage, .deb, ChromeOS .deb, .rpm, .pkg.tar.zst, .snap, macOS arm64, macOS x86_64, Linux arm64)"
+          name: "PlayniteGemiZite v10.91.0 — Native Linux, Bazzite (.flatpak / .AppImage / .deb / .rpm) & Android (.apk) Release"
           files: |
             playnite-bazzite.flatpak
             PlayniteGemiZite-10.90.1-x86_64.AppImage

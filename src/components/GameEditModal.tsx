@@ -3,6 +3,12 @@ import * as jsxRuntimeExports from 'react/jsx-runtime';
 import { Copy, Download, Filter, Globe, Image, Layers, Library, Play, Plus, RefreshCw, Sparkles, Terminal, Trash2, X } from 'lucide-react';
 import { buildBazziteLaunchCommand, buildDesktopFileEntry, buildSteamShortcutsVdfPreview } from '../utils/bazziteCommand';
 import { resolveGameCrossPlayProfile, fetchLiveCrossPlayIntelFromPCGamingWiki } from '../utils/crossPlayEngine';
+import {
+  fetchRealGameArtworkOnline,
+  generateCleanGameCoverDataUri,
+  generateCleanGameHeroDataUri,
+  sanitizeGameArtwork
+} from '../utils/coverArtResolver';
 
 const COMPLETION_STATUSES$1 = [
   "Not Played",
@@ -72,7 +78,7 @@ const GameEditModal = ({ game, onClose, onSave }) => {
   const [activeTab, setActiveTab] = reactExports.useState("General");
   const [metadataFetching, setMetadataFetching] = reactExports.useState(false);
   const [formData, setFormData] = reactExports.useState(
-    () => game ? {
+    () => game ? sanitizeGameArtwork({
       ...game,
       links: [...game.links],
       additionalOwnedCopies: [...game.additionalOwnedCopies || []],
@@ -82,13 +88,13 @@ const GameEditModal = ({ game, onClose, onSave }) => {
         performance: { ...game.bazziteConfig.performance },
         controller: { ...game.bazziteConfig.controller }
       }
-    } : {
+    }) : {
       id: `game-${Date.now()}`,
       name: "",
       canonicalTitle: "",
-      coverImage: "/assets/DesignCover.jpg",
-      backgroundImage: "/assets/DesignBackground.jpg",
-      icon: "/assets/DesignIcon.png",
+      coverImage: generateCleanGameCoverDataUri("New Game", "Steam", "Linux"),
+      backgroundImage: generateCleanGameHeroDataUri("New Game", "Steam"),
+      icon: "/assets/applogo.png",
       isInstalled: true,
       favorite: false,
       hidden: false,
@@ -165,21 +171,29 @@ const GameEditModal = ({ game, onClose, onSave }) => {
   const [tagsText, setTagsText] = reactExports.useState(formData.tags.join(", "));
   const splitCsv = (val) => val.split(",").map((s) => s.trim()).filter(Boolean);
   const handleDownloadMetadata = () => {
+    const title = formData.name.trim();
+    if (!title) return;
     setMetadataFetching(true);
-    const title = formData.name.trim() || "Hades II (Bazzite Proton-GE)";
-    fetchLiveCrossPlayIntelFromPCGamingWiki({ ...formData, name: title }).then((res) => {
+    Promise.all([
+      fetchLiveCrossPlayIntelFromPCGamingWiki({ ...formData, name: title }),
+      fetchRealGameArtworkOnline(title, {
+        isAndroid: formData.library === "Android"
+      })
+    ]).then(([res, art]) => {
       setFormData((prev) => ({
         ...prev,
         name: title,
         canonicalTitle: title,
-        criticScore: prev.criticScore ?? 94,
-        communityScore: prev.communityScore ?? 96,
+        coverImage: (art == null ? void 0 : art.coverImage) || generateCleanGameCoverDataUri(title, prev.library, prev.platforms[0] || ""),
+        backgroundImage: (art == null ? void 0 : art.backgroundImage) || generateCleanGameHeroDataUri(title, prev.library),
+        icon: (art == null ? void 0 : art.icon) || prev.icon || "/assets/applogo.png",
+        criticScore: prev.criticScore ?? 90,
+        communityScore: prev.communityScore ?? 92,
         crossPlayProfile: res.profile,
-        description: `<p><strong>${title}</strong> — Metadata synchronized via Playnite IGDB, PCGamingWiki Crossplay Cargo API & ProtonDB Linux Provider. Verified Platinum compatibility under GE-Proton9-20 and Gamescope Wayland compositor.</p>`
+        description: `<p><strong>${title}</strong> — Metadata & official artwork synchronized via storefront catalog & PCGamingWiki Crossplay Cargo API.</p>`
       }));
-      if (!genresText.trim()) setGenresText("Action, Roguelike");
-      if (!developersText.trim()) setDevelopersText("Supergiant Games");
-      if (!publishersText.trim()) setPublishersText("Supergiant Games");
+      setMetadataFetching(false);
+    }).catch(() => {
       setMetadataFetching(false);
     });
   };

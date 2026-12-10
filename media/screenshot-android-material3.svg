@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 740" width="1280" height="740">
+  <defs>
+    <linearGradient id="m3Bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080C17"/>
+      <stop offset="100%" stop-color="#10182E"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="740" rx="14" fill="url(#m3Bg)" stroke="#2C3A67" stroke-width="2"/>
+
+  <!-- Left Showcase: Android Phone Portrait with Respected Top Notification Bar -->
+  <g transform="translate(45, 25)">
+    <rect x="0" y="0" width="340" height="690" rx="34" fill="#0B1020" stroke="#3E6184" stroke-width="3"/>
+    <!-- Dedicated Android Top Status / Notification Bar Inset (Never Overlapped) -->
+    <rect x="14" y="12" width="312" height="32" rx="14" fill="#050811"/>
+    <text x="32" y="32" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700">10:45</text>
+    <circle cx="170" cy="26" r="6" fill="#1E293B"/>
+    <text x="308" y="32" text-anchor="end" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700">5G · 100%</text>
+
+    <!-- App Header cleanly below Notification Bar -->
+    <rect x="14" y="48" width="312" height="48" fill="#111930"/>
+    <text x="28" y="76" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="800">PlayniteGemiZite</text>
+    <rect x="210" y="58" width="104" height="26" rx="13" fill="#1E3A5F" stroke="#55CDFF"/>
+    <text x="262" y="75" text-anchor="middle" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="700">Console UI</text>
+
+    <!-- Search Bar -->
+    <rect x="24" y="106" width="292" height="34" rx="10" fill="#16213E" stroke="#2C3A67"/>
+    <text x="40" y="127" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="11">Search Android, GOG, Steam, Nintendo...</text>
+
+    <!-- Phone 2-Column Game Cards with Real Package Icons & Official Art -->
+    <rect x="24" y="152" width="138" height="190" rx="12" fill="#15203D" stroke="#55CDFF" stroke-width="1.5"/>
+    <circle cx="93" cy="215" r="28" fill="#247BA0"/>
+    <text x="93" y="220" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="900">DC</text>
+    <text x="93" y="280" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800">Dead Cells</text>
+    <text x="93" y="300" text-anchor="middle" fill="#78FFA0" font-family="Inter, system-ui, sans-serif" font-size="10">Android Native APK</text>
+
+    <rect x="178" y="152" width="138" height="190" rx="12" fill="#15203D" stroke="#2C3A67"/>
+    <circle cx="247" cy="215" r="28" fill="#6D28D9"/>
+    <text x="247" y="220" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="900">TW3</text>
+    <text x="247" y="280" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800">The Witcher 3</text>
+    <text x="247" y="300" text-anchor="middle" fill="#C084FC" font-family="Inter, system-ui, sans-serif" font-size="10">GOG.com Synced</text>
+
+    <rect x="24" y="356" width="138" height="190" rx="12" fill="#15203D" stroke="#2C3A67"/>
+    <circle cx="93" cy="419" r="28" fill="#059669"/>
+    <text x="93" y="424" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="900">RA</text>
+    <text x="93" y="484" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800">RetroArch 64</text>
+    <text x="93" y="504" text-anchor="middle" fill="#34D399" font-family="Inter, system-ui, sans-serif" font-size="10">Android Emulator</text>
+
+    <rect x="178" y="356" width="138" height="190" rx="12" fill="#15203D" stroke="#2C3A67"/>
+    <circle cx="247" cy="419" r="28" fill="#D97706"/>
+    <text x="247" y="424" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="900">STS</text>
+    <text x="247" y="484" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800">Slay the Spire</text>
+    <text x="247" y="504" text-anchor="middle" fill="#78FFA0" font-family="Inter, system-ui, sans-serif" font-size="10">Android Native APK</text>
+
+    <!-- Bottom Material 3 Navigation Bar -->
+    <rect x="14" y="618" width="312" height="58" rx="20" fill="#111930" stroke="#2C3A67"/>
+    <text x="58" y="651" text-anchor="middle" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="800">Library</text>
+    <text x="135" y="651" text-anchor="middle" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="11">Add / Scan</text>
+    <text x="212" y="651" text-anchor="middle" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="11">Cloud Sync</text>
+    <text x="284" y="651" text-anchor="middle" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="11">Themes</text>
+  </g>
+
+  <!-- Right Showcase: Storefront Account Sign-In & Library Scanner Modal on Tablet -->
+  <g transform="translate(425, 25)">
+    <rect x="0" y="0" width="810" height="690" rx="22" fill="#0B1020" stroke="#3E6184" stroke-width="3"/>
+    <rect x="18" y="16" width="774" height="44" rx="10" fill="#121C36"/>
+    <text x="38" y="43" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="900">Android Tablet Material 3 Hub · Storefront Sign-In &amp; Boxart Resolver</text>
+
+    <!-- Storefront Tabs -->
+    <rect x="30" y="76" width="142" height="36" rx="10" fill="#6D28D9" stroke="#C084FC"/>
+    <text x="101" y="99" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800">GOG.com OAuth</text>
+    <rect x="182" y="76" width="132" height="36" rx="10" fill="#15203D" stroke="#2C3A67"/>
+    <text x="248" y="99" text-anchor="middle" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700">Steam Library</text>
+    <rect x="324" y="76" width="148" height="36" rx="10" fill="#15203D" stroke="#2C3A67"/>
+    <text x="398" y="99" text-anchor="middle" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700">Epic Games / Heroic</text>
+    <rect x="482" y="76" width="124" height="36" rx="10" fill="#15203D" stroke="#2C3A67"/>
+    <text x="544" y="99" text-anchor="middle" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700">itch.io API</text>
+    <rect x="616" y="76" width="164" height="36" rx="10" fill="#15203D" stroke="#2C3A67"/>
+    <text x="698" y="99" text-anchor="middle" fill="#78FFA0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700">Local Android + Boxart</text>
+
+    <!-- GOG OAuth Sign-In Card -->
+    <rect x="30" y="130" width="750" height="235" rx="14" fill="#121B33" stroke="#2C3A67"/>
+    <text x="52" y="164" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="800">Sign In to GOG.com &amp; Scan Your Owned Games</text>
+    <text x="52" y="188" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="12">Step 1: Open Official GOG OAuth Sign-In  →  Step 2: Paste Redirect URL or Code to Scan Owned Titles</text>
+    <rect x="52" y="206" width="250" height="38" rx="8" fill="#7C3AED"/>
+    <text x="177" y="230" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800">1. Open GOG.com Account Login</text>
+    <rect x="52" y="260" width="490" height="38" rx="8" fill="#090E1C" stroke="#3E6184"/>
+    <text x="68" y="284" fill="#78FFA0" font-family="JetBrains Mono, monospace" font-size="11">https://embed.gog.com/on_login_success?origin=client&amp;code=7f92a...</text>
+    <rect x="556" y="260" width="202" height="38" rx="8" fill="#059669"/>
+    <text x="657" y="284" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800">2. Scan GOG Library</text>
+
+    <!-- Real Boxart Resolution & Camera OCR Feature Cards -->
+    <rect x="30" y="385" width="365" height="275" rx="14" fill="#121B33" stroke="#2C3A67"/>
+    <text x="52" y="420" fill="#78FFA0" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="800">Authentic Android Icons &amp; Boxart</text>
+    <text x="52" y="448" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12">• Extracts real installed APK icons &amp; banners</text>
+    <text x="52" y="472" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12">• Resolves official cover art via Steam, GOG</text>
+    <text x="52" y="494" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12">  Catalog &amp; iTunes/App Store APIs</text>
+    <text x="52" y="518" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12">• Zero wrong dummy placeholder covers</text>
+    <rect x="52" y="596" width="320" height="40" rx="8" fill="#247BA0"/>
+    <text x="212" y="621" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800">Fetch &amp; Repair All Library Boxart Now</text>
+
+    <rect x="415" y="385" width="365" height="275" rx="14" fill="#121B33" stroke="#2C3A67"/>
+    <text x="437" y="420" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="800">Offline ML Kit Camera OCR &amp; Sync</text>
+    <text x="437" y="448" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12">• Point camera at Switch / 3DS / Wii U screens</text>
+    <text x="437" y="472" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12">• Parse Nintendo eShop email receipts offline</text>
+    <text x="437" y="494" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12">• Symmetrical Google Drive, Nextcloud WebDAV</text>
+    <text x="437" y="518" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12">  &amp; Linux Desktop LAN Peer backup sync</text>
+    <rect x="437" y="596" width="320" height="40" rx="8" fill="#1E293B" stroke="#55CDFF"/>
+    <text x="597" y="621" text-anchor="middle" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800">API 36 · 16KB Page Aligned · Edge-to-Edge</text>
+  </g>
+</svg>

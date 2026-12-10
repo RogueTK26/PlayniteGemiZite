@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="fsBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050811"/>
+      <stop offset="50%" stop-color="#0D162E"/>
+      <stop offset="100%" stop-color="#060A15"/>
+    </linearGradient>
+    <linearGradient id="cardActive" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A5F"/>
+      <stop offset="100%" stop-color="#0E1A33"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" rx="14" fill="url(#fsBg)" stroke="#55CDFF" stroke-width="2"/>
+
+  <!-- Top Handheld Status Bar -->
+  <rect x="0" y="0" width="1280" height="58" fill="#070B16" opacity="0.9"/>
+  <text x="36" y="36" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="900">PLAYNITE GEMIZITE · GAMESCOPE HANDHELD &amp; CONSOLE LAUNCHER</text>
+  <rect x="830" y="14" width="135" height="30" rx="15" fill="#14243B" stroke="#55CDFF"/>
+  <text x="897" y="34" text-anchor="middle" fill="#78FFA0" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700">HDR10 · FSR Sharp 2</text>
+  <rect x="978" y="14" width="125" height="30" rx="15" fill="#14243B" stroke="#2C3A67"/>
+  <text x="1040" y="34" text-anchor="middle" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700">TDP Limit: 15W</text>
+  <text x="1240" y="35" text-anchor="end" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700">94% 🔋  10:42 PM</text>
+
+  <!-- Platform Filter Tabs (L1 / R1) -->
+  <rect x="36" y="78" width="48" height="28" rx="6" fill="#1E293B"/>
+  <text x="60" y="96" text-anchor="middle" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="800">L1</text>
+  <rect x="96" y="76" width="118" height="32" rx="16" fill="#247BA0" stroke="#55CDFF"/>
+  <text x="155" y="96" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800">All Games</text>
+  <rect x="224" y="76" width="110" height="32" rx="16" fill="#0F172A" stroke="#2C3A67"/>
+  <text x="279" y="96" text-anchor="middle" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600">SteamOS / PC</text>
+  <rect x="344" y="76" width="110" height="32" rx="16" fill="#0F172A" stroke="#2C3A67"/>
+  <text x="399" y="96" text-anchor="middle" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600">GOG.com</text>
+  <rect x="464" y="76" width="120" height="32" rx="16" fill="#0F172A" stroke="#2C3A67"/>
+  <text x="524" y="96" text-anchor="middle" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600">Switch / EmuDeck</text>
+  <rect x="594" y="76" width="100" height="32" rx="16" fill="#0F172A" stroke="#2C3A67"/>
+  <text x="644" y="96" text-anchor="middle" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600">Android</text>
+  <rect x="706" y="78" width="48" height="28" rx="6" fill="#1E293B"/>
+  <text x="730" y="96" text-anchor="middle" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="800">R1</text>
+
+  <!-- Hero Selected Banner -->
+  <rect x="36" y="128" width="1208" height="190" rx="12" fill="#111C38" stroke="#55CDFF" stroke-width="1.5"/>
+  <text x="68" y="166" fill="#78FFA0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800" letter-spacing="1">PROTON-GE 9-25 · GAMESCOPE 800P → 1440P FSR · STEAM INPUT READY</text>
+  <text x="68" y="208" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="34" font-weight="900">Cyberpunk 2077: Phantom Liberty</text>
+  <text x="68" y="238" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="13">GOG.com &amp; Steam Synchronized · 86h 40m Played · Last Played Today</text>
+  <rect x="68" y="256" width="180" height="42" rx="8" fill="#247BA0" stroke="#55CDFF"/>
+  <text x="158" y="282" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="800">(A) Launch Now</text>
+
+  <!-- Poster Carousel -->
+  <g transform="translate(36, 344)">
+    <!-- Focused Card 1 -->
+    <rect x="0" y="0" width="215" height="286" rx="10" fill="url(#cardActive)" stroke="#55CDFF" stroke-width="3"/>
+    <text x="107" y="135" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="900">CYBERPUNK</text>
+    <text x="107" y="160" text-anchor="middle" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="800">2077</text>
+    <rect x="16" y="242" width="183" height="28" rx="6" fill="#091022"/>
+    <text x="107" y="260" text-anchor="middle" fill="#78FFA0" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700">GOG.com · Installed</text>
+
+    <!-- Card 2 -->
+    <rect x="242" y="12" width="200" height="266" rx="10" fill="#10182E" stroke="#2C3A67" stroke-width="1.5"/>
+    <text x="342" y="140" text-anchor="middle" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="800">BALDUR'S GATE 3</text>
+    <text x="342" y="245" text-anchor="middle" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="11">Steam · Installed</text>
+
+    <!-- Card 3 -->
+    <rect x="468" y="12" width="200" height="266" rx="10" fill="#10182E" stroke="#2C3A67" stroke-width="1.5"/>
+    <text x="568" y="140" text-anchor="middle" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="800">HADES II</text>
+    <text x="568" y="245" text-anchor="middle" fill="#55CDFF" font-family="Inter, system-ui, sans-serif" font-size="11">Steam · Installed</text>
+
+    <!-- Card 4 -->
+    <rect x="694" y="12" width="200" height="266" rx="10" fill="#10182E" stroke="#2C3A67" stroke-width="1.5"/>
+    <text x="794" y="140" text-anchor="middle" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="800">CELESTE</text>
+    <text x="794" y="245" text-anchor="middle" fill="#FB7185" font-family="Inter, system-ui, sans-serif" font-size="11">itch.io · Native</text>
+
+    <!-- Card 5 -->
+    <rect x="920" y="12" width="200" height="266" rx="10" fill="#10182E" stroke="#2C3A67" stroke-width="1.5"/>
+    <text x="1020" y="140" text-anchor="middle" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="800">METROID PRIME</text>
+    <text x="1020" y="245" text-anchor="middle" fill="#34D399" font-family="Inter, system-ui, sans-serif" font-size="11">EmuDeck · Dolphin</text>
+  </g>
+
+  <!-- Bottom Controller Prompt Bar -->
+  <rect x="0" y="662" width="1280" height="58" fill="#070B16"/>
+  <line x1="0" y1="662" x2="1280" y2="662" stroke="#2C3A67" stroke-width="1"/>
+  <text x="36" y="696" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700">🎮  [A] Launch Game    [X] Toggle Favorite    [Y] Storefront Scanner    [B] Exit Fullscreen    [L1/R1] Switch Platform</text>
+</svg>

@@ -4,6 +4,11 @@ import { Camera, Clock, Gamepad2, Info, Layers, LayoutGrid, Library, Moon, Play,
 import { formatPlaytime } from '../utils/formatters';
 import { getAllOwnedCopiesForGame } from '../utils/libraryExporter';
 import { useGamepadNavigation } from '../hooks/useGamepadNavigation';
+import {
+  generateCleanGameCoverDataUri,
+  generateCleanGameHeroDataUri,
+  isLegacyWrongBoxartUrl
+} from '../utils/coverArtResolver';
 
 const CONSOLE_SYSTEMS = [
   { id: "all", label: "All Games", subtitle: "Unified Multi-Platform Library", matcher: () => true },
@@ -132,13 +137,16 @@ function AndroidConsoleLauncher({
       className: "relative flex flex-col h-full w-full overflow-hidden select-none",
       style: { backgroundColor: "var(--android-bg)", color: "var(--android-text)" },
       children: [
-        (focusedGame == null ? void 0 : focusedGame.backgroundImage) || (focusedGame == null ? void 0 : focusedGame.coverImage) ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+        focusedGame && (!isLegacyWrongBoxartUrl(focusedGame.backgroundImage) || !isLegacyWrongBoxartUrl(focusedGame.coverImage)) ? /* @__PURE__ */ jsxRuntimeExports.jsx(
           "img",
           {
-            src: focusedGame.backgroundImage || focusedGame.coverImage,
+            src: !isLegacyWrongBoxartUrl(focusedGame.backgroundImage) ? focusedGame.backgroundImage : focusedGame.coverImage,
             alt: "",
             "aria-hidden": "true",
             referrerPolicy: "no-referrer",
+            onError: (e) => {
+              (e.target as HTMLImageElement).src = generateCleanGameHeroDataUri(focusedGame.name, focusedGame.library);
+            },
             className: "absolute inset-0 w-full h-full object-cover opacity-40 scale-105 transition-opacity duration-300 pointer-events-none"
           }
         ) : null,
@@ -151,7 +159,7 @@ function AndroidConsoleLauncher({
             }
           }
         ),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "relative z-10 flex items-center justify-between gap-2 px-4 pt-safe h-14 shrink-0", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "relative z-10 flex items-center justify-between gap-2 px-4 pt-safe min-h-[56px] py-2 shrink-0", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 min-w-0", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Gamepad2, { className: "w-5 h-5 shrink-0", style: { color: "var(--android-accent)" } }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-display font-bold text-sm sm:text-base tracking-tight truncate", children: "Console Launcher" }),
@@ -281,7 +289,7 @@ function AndroidConsoleLauncher({
                   ] })
                 ] })
               ] }),
-              focusedGame.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs sm:text-sm opacity-75 line-clamp-2 max-w-xl leading-relaxed", children: focusedGame.description })
+              focusedGame.description && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-xs sm:text-sm opacity-75 line-clamp-2 max-w-xl leading-relaxed", dangerouslySetInnerHTML: { __html: focusedGame.description } })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 shrink-0", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -372,20 +380,27 @@ function AndroidConsoleLauncher({
                       backgroundColor: "var(--android-surface-2)",
                       boxShadow: focused ? "0 0 0 3px var(--android-accent), 0 14px 28px rgba(0,0,0,0.45)" : "none"
                     },
-                    children: game.coverImage ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(
                       "img",
                       {
-                        src: game.coverImage,
+                        src: !isLegacyWrongBoxartUrl(game.coverImage)
+                          ? game.coverImage
+                          : generateCleanGameCoverDataUri(game.name, game.library, game.platforms[0] || "", !isLegacyWrongBoxartUrl(game.icon) ? game.icon : undefined),
                         alt: game.name,
                         loading: "lazy",
                         decoding: "async",
                         referrerPolicy: "no-referrer",
+                        onError: (e) => {
+                          (e.target as HTMLImageElement).src = generateCleanGameCoverDataUri(
+                            game.name,
+                            game.library,
+                            game.platforms[0] || "",
+                            !isLegacyWrongBoxartUrl(game.icon) ? game.icon : undefined
+                          );
+                        },
                         className: "w-full h-full object-cover"
                       }
-                    ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full h-full p-3 flex flex-col justify-between", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] opacity-70 truncate", children: game.platforms[0] || game.library }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-display text-xs font-bold line-clamp-3 leading-snug", children: game.name })
-                    ] })
+                    )
                   },
                   game.id
                 );

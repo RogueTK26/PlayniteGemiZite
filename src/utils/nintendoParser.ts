@@ -1,4 +1,5 @@
 import { Download, Library, Play, Search, X } from 'lucide-react';
+import { generateCleanGameCoverDataUri, generateCleanGameHeroDataUri } from './coverArtResolver';
 
 const NINTENDO_EMAIL_SEARCH_GUIDES = [
   {
@@ -406,9 +407,9 @@ function convertParsedNintendoToPlayniteGames(items) {
       id: `nintendo-eshop-${Date.now()}-${idx}`,
       name: item.title,
       canonicalTitle: item.title,
-      coverImage: "/assets/DesignCover.jpg",
-      backgroundImage: "/assets/DesignBackground.jpg",
-      icon: "/assets/DesignIcon.png",
+      coverImage: generateCleanGameCoverDataUri(item.title, "Nintendo eShop", item.platform),
+      backgroundImage: generateCleanGameHeroDataUri(item.title, item.shopName || "Nintendo eShop"),
+      icon: "/assets/applogo.png",
       library: "Nintendo eShop",
       source: `${item.shopName} (${item.platform})`,
       isInstalled: item.isInstalledLocally,

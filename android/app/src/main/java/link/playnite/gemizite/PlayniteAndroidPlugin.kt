@@ -5,10 +5,15 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.util.Base64
 import androidx.activity.result.ActivityResult
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
@@ -29,6 +34,7 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -38,14 +44,15 @@ import java.util.concurrent.TimeUnit
  * PlayniteGemiZite — Native Kotlin Capacitor Plugin (`PlayniteAndroid`)
  * ====================================================================================================
  * Exposes all native Android OS capabilities cleanly to the shared TypeScript core:
- *  1. `scanInstalledGames()`      -> Queries PackageManager (`CATEGORY_GAME` + known emulators).
+ *  1. `scanInstalledGames()`      -> Queries PackageManager (`CATEGORY_GAME` + known emulators)
+ *                                    and extracts real app icons & banners as Base64 PNG Data URLs.
  *  2. `launchPackage()`           -> Launches Android games & emulators directly via Android Intent.
  *  3. `captureAndRecognizeText()` -> Captures high-res photo via FileProvider + runs 100% OFFLINE
  *                                    on-device Google ML Kit Text Recognition v2 (zero API keys!).
- *  4. `nativeHttpRequest()`       -> Executes WebDAV (`MKCOL`/`PROPFIND`/`PUT`/`GET`) and Linux LAN
- *                                    sync via OkHttp3 so CORS never blocks Nextcloud or Wi-Fi peers.
- *  5. `setSystemBarsAppearance()` -> Syncs Edge-to-Edge status & gesture bar icon colors with
- *                                    Dark Mode, AMOLED True Black, and Daylight Light Mode.
+ *  4. `nativeHttpRequest()`       -> Executes WebDAV (`MKCOL`/`PROPFIND`/`PUT`/`GET`), Storefront APIs,
+ *                                    and Linux LAN sync via OkHttp3 so CORS never blocks requests.
+ *  5. `setSystemBarsAppearance()` -> Syncs status & gesture bar icon colors with Dark Mode,
+ *                                    AMOLED True Black, and Daylight Light Mode.
  *  6. `getPendingShare()`         -> Delivers incoming Android Share Sheet Nintendo receipts.
  * ====================================================================================================
  */
@@ -110,6 +117,24 @@ class PlayniteAndroidPlugin : Plugin() {
         activeInstance = this
     }
 
+    private fun drawableToDataUrl(drawable: Drawable?, maxDim: Int = 192): String? {
+        if (drawable == null) return null
+        return try {
+            val width = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth.coerceAtMost(maxDim) else maxDim
+            val height = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight.coerceAtMost(maxDim) else maxDim
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            drawable.setBounds(0, 0, canvas.width, canvas.height)
+            drawable.draw(canvas)
+            val out = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 90, out)
+            val base64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+            "data:image/png;base64,$base64"
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     @PluginMethod
     fun scanInstalledGames(call: PluginCall) {
         ioExecutor.execute {
@@ -143,10 +168,30 @@ class PlayniteAndroidPlugin : Plugin() {
                     if (!isGame && !isKnownEmu) continue
 
                     val label = info.loadLabel(pm)?.toString() ?: pkgName
+                    val iconDataUrl = drawableToDataUrl(info.loadIcon(pm), 192)
+                    val bannerDataUrl = drawableToDataUrl(appInfo.loadBanner(pm), 320)
+                    val versionName = try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            pm.getPackageInfo(pkgName, PackageManager.PackageInfoFlags.of(0)).versionName
+                        } else {
+                            @Suppress("DEPRECATION")
+                            pm.getPackageInfo(pkgName, 0).versionName
+                        }
+                    } catch (_: Exception) {
+                        "1.0"
+                    }
+
                     val obj = JSObject().apply {
                         put("packageName", pkgName)
                         put("label", label)
+                        put("versionName", versionName ?: "1.0")
                         put("isEmulator", isKnownEmu)
+                        if (iconDataUrl != null) {
+                            put("iconDataUrl", iconDataUrl)
+                        }
+                        if (bannerDataUrl != null) {
+                            put("bannerDataUrl", bannerDataUrl)
+                        }
                         if (isKnownEmu) {
                             val systems = JSArray()
                             KNOWN_EMULATORS[pkgName]?.forEach { systems.put(it) }
@@ -290,9 +335,9 @@ class PlayniteAndroidPlugin : Plugin() {
                 controller.isAppearanceLightStatusBars = !isDark
                 controller.isAppearanceLightNavigationBars = !isDark
                 @Suppress("DEPRECATION")
-                window.statusBarColor = Color.TRANSPARENT
+                window.statusBarColor = Color.parseColor(bgHex)
                 @Suppress("DEPRECATION")
-                window.navigationBarColor = Color.TRANSPARENT
+                window.navigationBarColor = Color.parseColor(bgHex)
                 window.decorView.setBackgroundColor(Color.parseColor(bgHex))
             } catch (_: Exception) {
                 // Ignore invalid color parsing

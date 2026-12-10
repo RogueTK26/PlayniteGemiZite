@@ -40,6 +40,15 @@ import { CameraOcrModal } from './components/CameraOcrModal';
 import { AndroidExperienceShell } from './components/AndroidExperienceShell';
 import { StatisticsView } from './components/StatisticsView';
 import { FullscreenModeView } from './components/FullscreenModeView';
+import { StorefrontConnectModal } from './components/StorefrontConnectModal';
+import {
+  fetchRealGameArtworkOnline,
+  generateCleanGameCoverDataUri,
+  generateCleanGameHeroDataUri,
+  isLegacyWrongBoxartUrl,
+  sanitizeGameArtwork,
+} from './utils/coverArtResolver';
+import { scanAndroidDeviceApps } from './utils/androidNativeBridge';
 
 const STORAGE_KEY_GAMES = "playnite_bazzite_games_v3";
 const STORAGE_KEY_HOST_GAMES = "playnite_bazzite_real_host_games_v1";
@@ -89,20 +98,47 @@ function App() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
           const cleaned = parsed.filter((g) => g && g.id && !LEGACY_DUMMY_GAME_IDS.has(g.id) && g.bazziteConfig);
-          return cleaned.map((g) => {
-            var _a, _b;
-            return {
-              ...g,
-              coverImage: (_a = g.coverImage) == null ? void 0 : _a.replace("/src/assets/images/", "/assets/images/"),
-              backgroundImage: (_b = g.backgroundImage) == null ? void 0 : _b.replace("/src/assets/images/", "/assets/images/")
-            };
-          });
+          return cleaned.map((g) => sanitizeGameArtwork(g));
         }
       }
     } catch {
     }
     return INITIAL_GAMES;
   });
+  reactExports.useEffect(() => {
+    let cancelled = false;
+    const resolveMissingArtwork = async () => {
+      const needResolution = games.filter(
+        (g) => !g.coverImage || isLegacyWrongBoxartUrl(g.coverImage) || g.coverImage.startsWith("data:image/svg+xml")
+      );
+      if (needResolution.length === 0) return;
+      for (const game of needResolution) {
+        if (cancelled) break;
+        const resolved = await fetchRealGameArtworkOnline(game.name, {
+          isAndroid: game.library === "Android" || Boolean(game.androidPackageName)
+        });
+        if (cancelled) break;
+        if (resolved.coverImage) {
+          setGames((prev) =>
+            prev.map((item) =>
+              item.id === game.id
+                ? {
+                    ...item,
+                    coverImage: resolved.coverImage || item.coverImage,
+                    backgroundImage: resolved.backgroundImage || item.backgroundImage,
+                    icon: resolved.icon || item.icon
+                  }
+                : item
+            )
+          );
+        }
+      }
+    };
+    void resolveMissingArtwork();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   reactExports.useEffect(() => {
     let cancelled = false;
     fetch("/api/host-library").then((res) => {
@@ -125,7 +161,7 @@ function App() {
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) {
-            savedHostGames = parsed.filter((g) => g && g.id && !LEGACY_DUMMY_GAME_IDS.has(g.id));
+            savedHostGames = parsed.filter((g) => g && g.id && !LEGACY_DUMMY_GAME_IDS.has(g.id)).map((g) => sanitizeGameArtwork(g));
           }
         }
       } catch {
@@ -134,12 +170,7 @@ function App() {
       savedHostGames.forEach((g) => mergedMap.set(g.id, g));
       discovered.forEach((g) => {
         if (!mergedMap.has(g.id)) {
-          mergedMap.set(g.id, {
-            ...g,
-            coverImage: g.coverImage || "/assets/DesignCover.jpg",
-            backgroundImage: g.backgroundImage || "/assets/DesignBackground.jpg",
-            icon: g.icon || "/assets/DesignIcon.png"
-          });
+          mergedMap.set(g.id, sanitizeGameArtwork(g));
         }
       });
       const finalHostGames = Array.from(mergedMap.values());
@@ -238,6 +269,7 @@ function App() {
   const [nintendoPrefillText, setNintendoPrefillText] = reactExports.useState(void 0);
   const [backupModalOpen, setBackupModalOpen] = reactExports.useState(false);
   const [ocrModalOpen, setOcrModalOpen] = reactExports.useState(false);
+  const [storefrontModalOpen, setStorefrontModalOpen] = reactExports.useState(false);
   const [steamExportGame, setSteamExportGame] = reactExports.useState(null);
   const [randomGameCandidate, setRandomGameCandidate] = reactExports.useState(null);
   const [syncProgress, setSyncProgress] = reactExports.useState({
@@ -407,7 +439,18 @@ function App() {
     }
   }, [appearanceMode]);
   reactExports.useEffect(() => {
-    if (!isNativeAndroidRuntime() || typeof window === "undefined") {
+    if (typeof window === "undefined") {
+      return;
+    }
+    const isAndroidUa = isNativeAndroidRuntime() || /Android/i.test(navigator.userAgent || "");
+    if (isAndroidUa) {
+      const rootStyle = document.documentElement.style;
+      if (rootStyle.getPropertyValue("--android-native-insets-applied") !== "1") {
+        rootStyle.setProperty("--android-status-bar-fallback", "36px");
+        rootStyle.setProperty("--android-nav-bar-fallback", "14px");
+      }
+    }
+    if (!isNativeAndroidRuntime()) {
       return;
     }
     const handleResize = () => {
@@ -600,21 +643,37 @@ function App() {
   const handleImportAndroidApps = (apps) => {
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     let importedCount = 0;
+    const newlyAddedRecords = [];
     setGames((prev) => {
-      const existingPackages = new Set(
-        prev.map((g) => g.androidPackageName).filter((p) => Boolean(p))
+      const existingByPkg = new Map(
+        prev.filter((g) => Boolean(g.androidPackageName)).map((g) => [g.androidPackageName, g])
       );
       const added = [];
+      let updatedPrev = [...prev];
       apps.forEach((app) => {
-        if (existingPackages.has(app.packageName)) {
+        const libLabel = app.isEmulator ? "EmuDeck" : "Android";
+        const cleanCover = generateCleanGameCoverDataUri(app.label, libLabel, "Android", app.iconDataUrl);
+        const cleanHero = app.bannerDataUrl || generateCleanGameHeroDataUri(app.label, libLabel);
+        const cleanIcon = app.iconDataUrl || cleanCover;
+        if (existingByPkg.has(app.packageName)) {
+          updatedPrev = updatedPrev.map((existing) => {
+            if (existing.androidPackageName !== app.packageName) return existing;
+            const needsCoverFix = !existing.coverImage || isLegacyWrongBoxartUrl(existing.coverImage);
+            return {
+              ...existing,
+              coverImage: needsCoverFix ? cleanCover : existing.coverImage,
+              backgroundImage: (!existing.backgroundImage || isLegacyWrongBoxartUrl(existing.backgroundImage)) ? cleanHero : existing.backgroundImage,
+              icon: app.iconDataUrl || ((!existing.icon || isLegacyWrongBoxartUrl(existing.icon)) ? cleanIcon : existing.icon)
+            };
+          });
           return;
         }
         importedCount += 1;
-        added.push({
+        const newGame = {
           id: `android-${app.packageName.replace(/[^a-zA-Z0-9]/g, "-")}-${Date.now()}-${importedCount}`,
           name: app.label,
           canonicalTitle: app.label,
-          library: app.isEmulator ? "EmuDeck" : "Android",
+          library: libLabel,
           source: app.isEmulator ? "Android Emulator" : "Android Package Manager",
           platforms: ["Android"],
           genres: [app.isEmulator ? "Emulator" : "Mobile"],
@@ -645,9 +704,9 @@ function App() {
           description: `<p>Detected installed Android package <code>${app.packageName}</code>${app.versionName ? ` (v${app.versionName})` : ""}.</p>`,
           notes: `Package: ${app.packageName}`,
           links: [],
-          coverImage: "/assets/DesignCover.jpg",
-          backgroundImage: "/assets/DesignBackground.jpg",
-          icon: "/assets/DesignIcon.png",
+          coverImage: cleanCover,
+          backgroundImage: cleanHero,
+          icon: cleanIcon,
           androidPackageName: app.packageName,
           bazziteConfig: {
             runnerType: app.isEmulator ? "Android-Emulator" : "Android-Native",
@@ -680,15 +739,38 @@ function App() {
               protonDbTier: "Native"
             }
           }
-        });
+        };
+        added.push(newGame);
+        newlyAddedRecords.push({ id: newGame.id, label: app.label, iconDataUrl: app.iconDataUrl });
       });
       if (added.length > 0) {
         setSelectedGameId(added[0].id);
       }
-      return [...added, ...prev];
+      return [...added, ...updatedPrev];
     });
+    if (newlyAddedRecords.length > 0) {
+      void (async () => {
+        for (const item of newlyAddedRecords) {
+          const onlineArt = await fetchRealGameArtworkOnline(item.label, { isAndroid: true });
+          if (onlineArt.coverImage) {
+            setGames((prev) =>
+              prev.map((g) =>
+                g.id === item.id
+                  ? {
+                      ...g,
+                      coverImage: onlineArt.coverImage || g.coverImage,
+                      backgroundImage: onlineArt.backgroundImage || g.backgroundImage,
+                      icon: item.iconDataUrl || onlineArt.icon || g.icon
+                    }
+                  : g
+              )
+            );
+          }
+        }
+      })();
+    }
     pushNotification(
-      importedCount > 0 ? `Added ${importedCount} installed Android app(s) to your PlayniteGemiZite library.` : "All selected Android apps are already in your library.",
+      importedCount > 0 ? `Added ${importedCount} installed Android app(s) with authentic package icons & boxart resolution.` : "Updated existing Android app icons and artwork.",
       "Info"
     );
   };
@@ -1283,27 +1365,66 @@ function App() {
       return next;
     });
   };
+  const handleImportStorefrontGames = (newGames, sourceLabel) => {
+    if (!Array.isArray(newGames) || newGames.length === 0) return;
+    setGames((prev) => {
+      const existingIds = new Set(prev.map((g) => g.id));
+      const existingNamesAndLibs = new Set(
+        prev.map((g) => `${(g.name || "").toLowerCase().trim()}::${g.library}`)
+      );
+      const uniqueAdded = newGames
+        .filter((g) => !existingIds.has(g.id) && !existingNamesAndLibs.has(`${(g.name || "").toLowerCase().trim()}::${g.library}`))
+        .map((g) => sanitizeGameArtwork(g));
+      if (uniqueAdded.length > 0) {
+        setSelectedGameId(uniqueAdded[0].id);
+      }
+      return [...uniqueAdded, ...prev];
+    });
+    pushNotification(`Imported ${newGames.length} title(s) from ${sourceLabel}.`, "Info");
+  };
+  const handleRefreshAllArtwork = async () => {
+    let updatedCount = 0;
+    const snapshot = [...games];
+    for (const game of snapshot) {
+      const sanitized = sanitizeGameArtwork(game);
+      const online = await fetchRealGameArtworkOnline(game.name, {
+        isAndroid: game.library === "Android" || Boolean(game.androidPackageName)
+      });
+      if (online.coverImage || sanitized.coverImage !== game.coverImage) {
+        updatedCount += 1;
+        setGames((prev) =>
+          prev.map((g) =>
+            g.id === game.id
+              ? {
+                  ...g,
+                  coverImage: online.coverImage || sanitized.coverImage,
+                  backgroundImage: online.backgroundImage || sanitized.backgroundImage,
+                  icon: online.icon || sanitized.icon
+                }
+              : g
+          )
+        );
+      }
+    }
+    pushNotification(
+      updatedCount > 0
+        ? `Resolved & updated official boxart for ${updatedCount} game(s) in your library.`
+        : "All library covers are already clean and up to date.",
+      "Info"
+    );
+  };
   const handleUpdateLibrary = () => {
     setMainMenuOpen(false);
-    setSyncProgress({
-      active: true,
-      text: "Scanning Bazzite Steam VDF, itch.io Butler DB & Native Epic Launcher UMU prefix...",
-      pct: 25
-    });
+    setStorefrontModalOpen(true);
     fetch("/api/host-library").then((res) => res.ok ? res.json() : null).then((data) => {
       if (data && data.isRealLinuxHost && Array.isArray(data.games)) {
         setIsRealLinuxHost(true);
         setGames((prev) => {
           const map = /* @__PURE__ */ new Map();
-          prev.forEach((g) => map.set(g.id, g));
+          prev.forEach((g) => map.set(g.id, sanitizeGameArtwork(g)));
           data.games.forEach((g) => {
             if (!map.has(g.id)) {
-              map.set(g.id, {
-                ...g,
-                coverImage: g.coverImage || "/assets/DesignCover.jpg",
-                backgroundImage: g.backgroundImage || "/assets/DesignBackground.jpg",
-                icon: g.icon || "/assets/DesignIcon.png"
-              });
+              map.set(g.id, sanitizeGameArtwork(g));
             }
           });
           return Array.from(map.values());
@@ -1311,25 +1432,6 @@ function App() {
       }
     }).catch(() => {
     });
-    setTimeout(() => {
-      setSyncProgress({
-        active: true,
-        text: "Indexing Heroic, Lutris pga.db, EmuDeck ROMs, Flatpak & Waydroid containers...",
-        pct: 70
-      });
-    }, 650);
-    setTimeout(() => {
-      setSyncProgress({ active: false, text: "", pct: 100 });
-      setNotifications((prev) => [
-        {
-          id: `notif-${Date.now()}`,
-          text: `Library scan finished (${games.length} titles synchronized across Steam, itch.io, Epic, Heroic, Lutris, EmuDeck, Flatpak, and Waydroid).`,
-          type: "Info",
-          timestamp: "Just now"
-        },
-        ...prev
-      ]);
-    }, 1350);
   };
   const handleOpenRandomGame = () => {
     const pool = filteredGames.length > 0 ? filteredGames : games;
@@ -1448,6 +1550,19 @@ function App() {
             setNintendoPrefillText(void 0);
           },
           onImportNintendoGames: handleImportNintendoGames
+        }
+      ),
+      storefrontModalOpen && /* @__PURE__ */ jsxRuntimeExports.jsx(
+        StorefrontConnectModal,
+        {
+          existingGames: games,
+          onImportGames: handleImportStorefrontGames,
+          onScanAndroidDevice: async () => {
+            const apps = await scanAndroidDeviceApps();
+            handleImportAndroidApps(apps);
+          },
+          onRefreshAllArtwork: handleRefreshAllArtwork,
+          onClose: () => setStorefrontModalOpen(false)
         }
       )
     ] });
@@ -1788,11 +1903,11 @@ function App() {
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "img",
           {
-            src: game.backgroundImage,
+            src: game.backgroundImage || generateCleanGameHeroDataUri(game.name, game.library),
             alt: game.name,
             referrerPolicy: "no-referrer",
             onError: (e) => {
-              e.target.src = "/assets/DesignBackground.jpg";
+              e.target.src = generateCleanGameHeroDataUri(game.name, game.library);
             },
             className: "w-full h-full object-cover object-top opacity-65"
           }
@@ -1807,11 +1922,11 @@ function App() {
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 "img",
                 {
-                  src: game.icon,
+                  src: game.icon || generateCleanGameCoverDataUri(game.name, game.library),
                   alt: "",
                   referrerPolicy: "no-referrer",
                   onError: (e) => {
-                    e.target.src = "/assets/DesignIcon.png";
+                    e.target.src = generateCleanGameCoverDataUri(game.name, game.library);
                   },
                   className: "h-10 w-10 object-contain drop-shadow"
                 }
@@ -1878,11 +1993,11 @@ function App() {
           !compact && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "shrink-0 w-36 md:w-44 border border-[#3355CDFF] bg-[#151e3d] shadow-2xl overflow-hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
             "img",
             {
-              src: game.coverImage,
+              src: game.coverImage || generateCleanGameCoverDataUri(game.name, game.library),
               alt: game.name,
               referrerPolicy: "no-referrer",
               onError: (e) => {
-                e.target.src = "/assets/DesignCover.jpg";
+                e.target.src = generateCleanGameCoverDataUri(game.name, game.library);
               },
               className: "w-full h-56 object-cover"
             }
@@ -2848,11 +2963,11 @@ function App() {
                                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                                   "img",
                                   {
-                                    src: g.icon,
+                                    src: g.icon || generateCleanGameCoverDataUri(g.name, g.library),
                                     alt: "",
                                     referrerPolicy: "no-referrer",
                                     onError: (e) => {
-                                      e.target.src = "/assets/DesignIcon.png";
+                                      e.target.src = generateCleanGameCoverDataUri(g.name, g.library);
                                     },
                                     className: "h-4 w-4 shrink-0 object-contain"
                                   }
@@ -2926,11 +3041,11 @@ function App() {
                                     /* @__PURE__ */ jsxRuntimeExports.jsx(
                                       "img",
                                       {
-                                        src: g.coverImage,
+                                        src: g.coverImage || generateCleanGameCoverDataUri(g.name, g.library),
                                         alt: g.name,
                                         referrerPolicy: "no-referrer",
                                         onError: (e) => {
-                                          e.target.src = "/assets/DesignCover.jpg";
+                                          e.target.src = generateCleanGameCoverDataUri(g.name, g.library);
                                         },
                                         className: `h-full w-full object-cover transition-transform duration-200 group-hover:scale-105 ${!g.isInstalled ? "grayscale-[40%] opacity-80" : ""}`
                                       }
@@ -3051,11 +3166,11 @@ function App() {
                             /* @__PURE__ */ jsxRuntimeExports.jsx(
                               "img",
                               {
-                                src: g.icon,
+                                src: g.icon || generateCleanGameCoverDataUri(g.name, g.library),
                                 alt: "",
                                 referrerPolicy: "no-referrer",
                                 onError: (e) => {
-                                  e.target.src = "/assets/DesignIcon.png";
+                                  e.target.src = generateCleanGameCoverDataUri(g.name, g.library);
                                 },
                                 className: "h-4 w-4 object-contain shrink-0"
                               }
@@ -3391,6 +3506,19 @@ function App() {
               onClose: () => setOcrModalOpen(false)
             }
           ),
+          storefrontModalOpen && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            StorefrontConnectModal,
+            {
+              existingGames: games,
+              onImportGames: handleImportStorefrontGames,
+              onScanAndroidDevice: async () => {
+                const apps = await scanAndroidDeviceApps();
+                handleImportAndroidApps(apps);
+              },
+              onRefreshAllArtwork: handleRefreshAllArtwork,
+              onClose: () => setStorefrontModalOpen(false)
+            }
+          ),
           steamExportGame && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-2xl border border-[#3e6184] bg-[#171e26] text-[#f2f2f2] shadow-2xl p-5 space-y-4 text-xs", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-b border-[#2C3A67] pb-2.5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 font-semibold text-sm text-[#55CDFF]", children: [
@@ -3465,11 +3593,11 @@ function App() {
               /* @__PURE__ */ jsxRuntimeExports.jsx(
                 "img",
                 {
-                  src: randomGameCandidate.coverImage,
+                  src: randomGameCandidate.coverImage || generateCleanGameCoverDataUri(randomGameCandidate.name, randomGameCandidate.library),
                   alt: randomGameCandidate.name,
                   referrerPolicy: "no-referrer",
                   onError: (e) => {
-                    e.target.src = "/assets/DesignCover.jpg";
+                    e.target.src = generateCleanGameCoverDataUri(randomGameCandidate.name, randomGameCandidate.library);
                   },
                   className: "w-28 h-40 object-cover border border-[#3355CDFF]"
                 }

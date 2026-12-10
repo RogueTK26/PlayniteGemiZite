@@ -4,6 +4,7 @@ import { ArrowLeft, Clock, Download, Filter, Gamepad2, Layers, Library, Monitor,
 import { formatPlaytime, formatLastActivity } from '../utils/formatters';
 import { getAllOwnedCopiesForGame, generateCsvOwnershipExport, triggerBrowserDownload } from '../utils/libraryExporter';
 import { buildBazziteLaunchCommand } from '../utils/bazziteCommand';
+import { generateCleanGameCoverDataUri, generateCleanGameHeroDataUri } from '../utils/coverArtResolver';
 
 const FullscreenModeView = ({
   games,
@@ -50,7 +51,7 @@ const FullscreenModeView = ({
           alt: activeGame.name,
           referrerPolicy: "no-referrer",
           onError: (e) => {
-            e.target.src = "/assets/DesignBackground.jpg";
+            e.target.src = generateCleanGameHeroDataUri(activeGame.name, activeGame.library);
           },
           className: "h-full w-full object-cover opacity-35 transition-all duration-500 scale-105"
         }
@@ -219,7 +220,7 @@ const FullscreenModeView = ({
                   alt: game.name,
                   referrerPolicy: "no-referrer",
                   onError: (e) => {
-                    e.target.src = "/assets/DesignCover.jpg";
+                    e.target.src = generateCleanGameCoverDataUri(game.name, game.library, (game.platforms && game.platforms[0]) || "");
                   },
                   className: "h-full w-full object-cover"
                 }
